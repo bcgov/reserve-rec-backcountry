@@ -1,0 +1,20 @@
+// Responsive adjustments for mobile
+.success-section {
+  background-color: #f6fff8;
+}
+
+.dropdown-menu {
+  // Have dropdown be a bit larger than button, so it hides 
+  // the item it appears above (trust me, it just looks nicer)
+  min-width: 101%;
+  left: -1px !important;
+  border-color: #c7c7c7 !important;
+
+  .border-bottom {
+    border-color: #c7c7c7 !important;
+  }
+}
+
+.card-qr-code {
+  border-color: #C7C7C7;
+}

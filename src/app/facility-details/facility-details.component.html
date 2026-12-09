@@ -1,0 +1,372 @@
+<div class="container mt-4 mb-5 px-4">
+  <app-breadcrumb></app-breadcrumb>
+
+  @if (facilityLoadFailed) {
+    <div class="alert alert-danger my-5" role="alert">
+      <h1 class="h4 alert-heading">We could not load this day-use area</h1>
+      <p class="mb-0">
+        It may no longer be available. Please go back and choose another area,
+        or try again in a few minutes.
+      </p>
+    </div>
+  } @else {
+    <!-- Hero block -->
+    <div class="row">
+      <div class="col mb-5">
+        <div class="background"></div>
+
+        <!-- Park/Facility name -->
+        <h1 class="text-primary mb-2">{{ facility?.displayName }}</h1>
+        <p class="fw-bold text-primary mb-4">{{ geozone?.displayName }}</p>
+
+        <div class="wrapper-facility-tldr">
+          <!-- Tags -->
+          <div class="mb-3">
+            <span class="badge text-black border border-1 rounded-2 border-primary fw-normal bg-tertiary p-2">Day-use pass
+            required</span>
+          </div>
+
+          <!-- Location & Status -->
+          <div class="d-flex flex-column gap-1 mb-5">
+            <div class="d-flex align-items-center gap-2 mt-2 mb-3">
+              <i class="fa-jelly fa-regular fa-location-dot fa-xl text-primary me-1"></i>
+              <span>{{ facility?.region || facility?.displayName }}</span>
+            </div>
+            <div class="d-flex align-items-center gap-2 mb-2 mt-2">
+              @if (facility?.isOpen) {
+                <img
+                  src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjQiIGhlaWdodD0iMjQiIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHJlY3Qgd2lkdGg9IjI0IiBoZWlnaHQ9IjI0IiByeD0iMTIiIGZpbGw9IiMwMDMzNjYiLz4KPHJlY3QgeD0iNS44MjAzMSIgeT0iNS44MTY0MSIgd2lkdGg9IjEyLjM2MzYiIGhlaWdodD0iMTIuMzYzNiIgcng9IjYuMTgxODIiIGZpbGw9IiNBN0QyRkYiLz4KPC9zdmc+Cg=="
+                  alt=""
+                  class="me-1"
+                  >
+              }
+              @if (!facility?.isOpen) {
+                <img
+                  src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjQiIGhlaWdodD0iMjQiIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHJlY3Qgd2lkdGg9IjI0IiBoZWlnaHQ9IjI0IiByeD0iMTIiIGZpbGw9IiNEODI5MkYiLz4KPHJlY3QgeD0iNS44MjAzMSIgeT0iNS44MTY0MSIgd2lkdGg9IjEyLjM2MzYiIGhlaWdodD0iMTIuMzYzNiIgcng9IjYuMTgxODIiIGZpbGw9IiNGMEI0QjYiLz4KPC9zdmc+Cg=="
+                  alt=""
+                  class="me-1"
+                  >
+              }
+              <span>{{ facility?.isOpen ? "Open" : "Closed" }}, <a [href]="geozone?.parkLink + '#advisories'" target="_blank" class="text-secondary">check advisory</a></span>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Hero image -->
+        @if (geozone?.imageUrl) {
+          <div
+            class="hero-section text-white text-center py-5 mb-3"
+            [ngStyle]="{'background-image': 'url(' + geozone?.imageUrl + ')', 'background-size': 'cover', 'background-position': 'center'}">
+          </div>
+        }
+      </div>
+    </div>
+
+    <div class="row">
+      <!-- On this page -->
+      <nav class="col-12 col-lg-4 mb-5 mb-lg-0 pb-2 pb-lg-0" aria-labelledby="on-this-page-heading">
+        <div class="on-this-page">
+          <h2 id="on-this-page-heading" class="fw-bold mb-0 pb-1">On this page</h2>
+          <ul>
+            <li class="mt-3">
+              <a href="#day-use-pass-notice" (click)="scrollToSection($event, 'day-use-pass-notice')"
+                [class.active]="activeSection === 'day-use-pass-notice'">Day-use pass notice</a>
+            </li>
+            @if (relatedActivities && relatedActivities.length > 0) {
+              <li class="mt-3">
+                <a href="#know-before-you-go" (click)="scrollToSection($event, 'know-before-you-go')"
+                  [class.active]="activeSection === 'know-before-you-go'">Know before you go</a>
+              </li>
+            }
+            <li class="mt-3">
+              <a href="#request-a-pass" (click)="scrollToSection($event, 'request-a-pass')"
+                [class.active]="activeSection === 'request-a-pass'">Request your pass</a>
+            </li>
+          </ul>
+        </div>
+      </nav>
+
+      <div class="col-lg-7">
+
+    <!-- Day-use pass notice -->
+    <section id="day-use-pass-notice" class="scroll-anchor mb-5 pb-2">
+        <h2 class="text-primary">Day-use pass notice</h2>
+        <hr class="section-underline mb-4">
+        <p class="mb-4 py-2">{{ geozone?.description }}</p>
+        <div class="wrapper-btn-facility mt-2 d-flex flex-column flex-sm-row gap-3">
+          @if (geozone?.parkLink) {
+            <a
+              [href]="geozone.parkLink"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn btn-outline-primary col-lg-auto col-12 fw-bold rounded-2 py-2 px-4"
+              >
+              View park page <i class="fas fa-arrow-up-right-from-square ms-2" aria-hidden="true"></i>
+            </a>
+            <!-- Deep-links into the maps section of the park's bcparks.ca page
+                 rather than building map functionality here (#706). Same
+                 parkLink + fragment pattern as the advisories link above. -->
+            <a
+              [href]="geozone.parkLink + '#maps-and-location'"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn btn-outline-primary col-lg-auto col-12 fw-bold rounded-2 py-2 px-4"
+              >
+              View maps and location <i class="fas fa-arrow-up-right-from-square ms-2" aria-hidden="true"></i>
+            </a>
+          }
+        </div>
+    </section>
+
+    <!-- Know before you go -->
+    @if (relatedActivities && relatedActivities.length > 0) {
+      <section id="know-before-you-go" class="scroll-anchor mt-4 mb-4">
+          <h2 class="text-primary">Know before you go</h2>
+          <hr class="section-underline mb-4">
+
+          <!-- Important dates -->
+          <h3 class="section-heading mb-4 pt-2">Important dates</h3>
+          <div class="important-dates rounded-2 border border-1 p-3 pb-4 mb-5">
+            <p class="fw-bold text-primary mb-3">{{ facility?.displayName }} day-use pass</p>
+            <dl class="mb-0 d-flex align-items-start gap-2">
+              <dt>
+                <i class="fa-regular fa-calendar text-primary" aria-hidden="true"></i>
+                <span class="visually-hidden">Dates</span>
+              </dt>
+              <dd class="mb-0">
+                <span class="d-block fw-bold">Day-use passes required</span>
+                @if(facility.displayName === "Cheakamus") {
+                  <span class="d-block mt-2">Passes are required at Cheakamus Lake trailhead every day from June 13 to September 7.</span>
+                  <span class="d-block mt-2">From September 8 to October 12, they are required Friday, Saturday, Sunday, Monday, and holidays.</span>
+                }
+                @else if (facility.displayName === "Diamond Head") {
+                  <span class="d-block mt-2">Passes are required at Diamond Head trailhead Friday, Saturday, Sunday, Monday, and holidays from June 12 to October 12, 2026.</span>
+                }
+                @else if (facility.displayName === "Rubble Creek"){
+                  <span class="d-block mt-2">Passes are required at Rubble Creek trailhead Friday, Saturday, Sunday, Monday, and holidays from June 12 to October 12, 2026.</span>
+                }
+                @else if(facility.displayName === "Joffre Lakes") {
+                  <span class="d-block mt-2">Day-use trail passes are required from May 11, 2026, to October 25, 2026, for visitors to Pipi7íyekw/Joffre Lakes Park.</span>
+                  <span class="d-block mt-2">The park is scheduled to be closed to visitors periodically during this time. Check <a href="https://bcparks.ca/joffre-lakes-park/#know-before-you-go">Pipi7íyekw/Joffre Lakes Park advisories</a> for closure details.</span>
+                }
+                @else if(geozone.displayName === "Golden Ears Park") {
+                  <span class="d-block mt-2">Day-use vehicle passes are required at Golden Ears Park Friday, Saturday, Sunday, Monday, and holidays from May 15 to September 7, 2026.</span>
+                  <span class="d-block mt-2">Passes are required for all parking lots past the Spirea trailhead.</span>
+                }
+                @else if (facility.displayName === "P1 and Lower P5") {
+                  <span class="d-block mt-2">Passes are required at Mt Seymour Park every day from December 18 to January 3.</span>
+                  <span class="d-block mt-2">From January 9 to March 28, they are required Saturday, Sunday, and holidays.</span>
+                  <span class="d-block mt-2">Please review the <a href="https://bcparks.ca/reservations/day-use-passes/" target="_blank">operating dates</a> for this facility.</span>
+                }
+                @else {
+                  <span class="d-block mt-2">Please review the <a href="https://bcparks.ca/reservations/day-use-passes/" target="_blank">operating dates</a> for this facility.</span>
+                }
+              </dd>
+            </dl>
+          </div>
+
+          <!-- Activities/Facilities list — only activities that carry supporting
+               copy; a bare name here just duplicates the card title above. -->
+          <div class="row">
+            @for (activity of relatedActivities; track activity) {
+              @if (activity?.description || activity?.schedule) {
+              <div class="col-lg-6 mb-4">
+                <div class="d-flex align-items-start gap-2">
+                  <i
+                    class="fa-2xl text-primary mt-3 me-3 pt-1 flex-shrink-0"
+                    [ngClass]="getIcon(activity?.activityType, activity?.activitySubType)"
+                  ></i>
+                  <div>
+                    <p class="fw-bold mb-1">{{ activity?.displayName }}</p>
+                    <p class="mb-0">{{ activity?.description }}</p>
+                    @if (activity?.schedule) {
+                      <p class="mb-0 text-muted small">{{ activity?.schedule }}</p>
+                    }
+                  </div>
+                </div>
+              </div>
+              }
+            }
+          </div>
+      </section>
+    }
+
+    <!-- Request your pass -->
+    <section id="request-a-pass" class="scroll-anchor mt-2">
+        <div class="bg-primary rounded-1 px-3 px-sm-4 pt-4 pb-4">
+          <h4 class="text-white mb-4">Request your pass</h4>
+          @if (isLoggedIn) {
+            <div class="row g-3 align-items-end mb-3">
+              <div class="col-12">
+                <ngds-picklist-input
+                  [class]="'fw-light text-white rounded-1'"
+                  [control]="this.form.get('selectedProduct')"
+                  [selectionListItems]="availableProducts"
+                  [label]="'Pass type'"
+                  [placeholder]="loadingProducts ? 'Loading...' : 'Select a pass type'"
+                  [disabled]="!this.form.get('selectedActivity').value || this.availableProducts.length === 0 || loadingProducts"
+                ></ngds-picklist-input>
+                <div aria-live="polite">
+                  @if (passValidity) {
+                    <p id="pass-validity" class="small text-white mt-1 mb-0">{{ passValidity }}</p>
+                  }
+                </div>
+              </div>
+            </div>
+          }
+          <div class="row g-3 align-items-end mb-3">
+            <div [class]="isLoggedIn ? 'col-md-6' : 'col-12'">
+              <ngds-date-input
+                [class]="'fw-light text-white rounded-1'"
+                [disablePast]="true"
+                [control]="this.form.get('selectedDate')"
+                [label]="'Date of visit'"
+                [placeholder]="loadingDates ? 'Loading...' : 'Select a date'"
+                [dateFormat]="'yyyy-LL-dd'"
+                [dateDisplayFormat]="'EEEE, LLLL d, yyyy'"
+                [dateRange]="false"
+                [hideInvalidState]="true"
+                [minDate]="startDate"
+                [maxDate]="endDate"
+                [disabled]="!isLoggedIn || !this.form.get('selectedProduct').value || this.availableProducts.length === 0 || loadingDates || passStatus === 'dates-load-failed'"
+                (displayChange)="onCalendarDisplayChange()"
+                >
+                <i
+                  ngdsInputPrepend
+                  class="me-1 ms-3 fa-solid fa-calendar text-black-50"
+                ></i>
+              </ngds-date-input>
+            </div>
+            @if (isLoggedIn && selectedActivitySubType !== 'vehicleParking') {
+              <div class="col-md-6">
+                <ngds-picklist-input
+                  [class]="'fw-light text-white rounded-1'"
+                  [control]="this.form.get('selectedVisitors')"
+                  [selectionListItems]="availableVisitorsAllowed"
+                  [label]="'Number of passes'"
+                  [placeholder]="loadingPasses ? 'Loading...' : (passesAvailable ? 'Select number of passes' : 'Unavailable')"
+                  [disabled]="!this.form.get('selectedProduct').value ||
+                    this.availableProducts.length === 0 ||
+                    loadingPasses ||
+                    !passesAvailable ||
+                    passStatus === 'failed' ||
+                    passStatus === 'dates-load-failed'"
+                ></ngds-picklist-input>
+              </div>
+            }
+          </div>
+          <div class="row mt-4 mb-2 pt-3">
+            <div class="col-12">
+              @if (!isLoggedIn) {
+                <div
+                  class="alert alert-info py-3 px-4 d-flex justify-content-between align-items-center flex-wrap gap-2 custom-alert"
+                  role="status"
+                  >
+                  <div class="d-flex align-items-start">
+                    <div class="me-3">
+                      <i class="fa-regular fa-circle-info text-primary fs-5"></i>
+                    </div>
+                    <div>
+                      <strong>You must be logged in to request a booking.</strong>
+                    </div>
+                  </div>
+                  <a routerLink="/login" class="btn btn-primary btn-sm">Log in</a>
+                </div>
+                
+              <!--Remove check on facility and manage by date for re-opening facility.
+              Go back to original system once scheduled closures have been implemented
+              allowing booking of future dates while currently closed.   -->  
+
+              <!-- } @else if (!facilityOpen) {
+                <div class="alert alert-warning p-3 d-flex align-items-start" role="status">
+                  <div class="me-3">
+                    <i class="fa-regular fa-circle-exclamation text-warning fs-5"></i>
+                  </div>
+                  <div>
+                    <strong class="text-dark">This park area is closed for the selected date and time.</strong>
+                  </div>
+                </div> -->
+              } @else if (passStatus === 'closed') {
+                <div class="alert alert-danger p-3 d-flex align-items-start" role="status">
+                  <div class="me-3">
+                    <i class="fa-regular fa-circle-exclamation text-danger fs-5"></i>
+                  </div>
+                  <div>
+                    <strong class="text-dark">This park area is closed for the selected date and time.</strong>
+                  </div>
+                </div>
+              } @else if (passStatus === 'sold-out') {
+                <div class="alert alert-danger p-3 d-flex align-items-start" role="status">
+                  <div class="me-3">
+                    <i class="fa-regular fa-circle-exclamation text-danger fs-5"></i>
+                  </div>
+                  <div>
+                    <strong class="text-dark">Day-use passes for this day have been fully reserved.</strong>
+                    <p class="text-dark">Please choose another day, or try again later. Passes may become available as other visitors cancel their booking.</p>
+                  </div>
+                </div>
+              } @else if (passStatus === 'not-open-yet') {
+                <div class="alert alert-info p-3 d-flex align-items-start" role="status">
+                  <div class="me-3" style="margin-top: 2px;">
+                    <i class="fa-regular fa-circle-info text-primary fs-5"></i>
+                  </div>
+                  <div>
+                    <strong class="text-dark">Bookings for this date are not open yet.</strong>
+                    @if (reservationOpensAt) {
+                      <p class="text-dark mb-0">Passes become available at {{ reservationOpensAt.toFormat('h:mm a') }} Pacific time on {{ reservationOpensAt.toFormat('LLLL d') }}.</p>
+                    }
+                  </div>
+                </div>
+              } @else if (passStatus === 'dates-load-failed') {
+                <div class="alert alert-danger p-3 d-flex align-items-start" role="status">
+                  <div class="me-3" style="margin-top: 2px;">
+                    <i class="fa-regular fa-circle-exclamation text-danger fs-5"></i>
+                  </div>
+                  <div>
+                    <strong class="text-dark">Unable to load available dates.</strong>
+                    <p class="text-dark mb-0">Please try again in a few moments. If the problem persists, check your internet connection and refresh the page.</p>
+                  </div>
+                </div>
+              } @else if(passStatus === 'failed') {
+                <div class="alert alert-danger p-3 d-flex align-items-start" role="status">
+                  <div class="me-3" style="margin-top: 2px;">
+                    <i class="fa-regular fa-circle-xmark text-danger fs-5"></i>
+                  </div>
+                  <div>
+                    <strong class="text-dark">Failed to retrieve information on this offering.</strong>
+                    <p class="text-dark">If you are using a VPN, please disconnect and try again.</p>
+                  </div>
+                </div>
+              } @else if (emailVerificationLoaded && !emailVerified) {
+                <app-account-verification (emailVerified)="onEmailVerified()" />
+              } @else if (passStatus === 'available' && isLoggedIn) {
+                <app-hold-retry-notice [retryAt]="holdRetryAt" (elapsed)="onHoldRetryElapsed()" />
+                <button
+                  class="disable-btn btn bg-white text-primary fw-bold rounded-1 px-4 w-100"
+                  [disabled]="(!this.form.get('selectedVisitors').value && selectedActivitySubType !== 'vehicleParking') || !this.form.get('selectedDate').value || !this.form.get('selectedProduct').value || !this.passesAvailable"
+                  [attr.aria-disabled]="holdRetryAt ? 'true' : null"
+                  [attr.aria-describedby]="holdRetryAt ? 'hold-retry-notice' : null"
+                  (click)="submit()"
+                  >
+                  {{ passesAvailable ? "Book day-use pass" : "No passes available" }}
+                </button>
+              } @else { <!-- Status is passes not required.... or unknown  -->
+                <div class="alert alert-info p-3 d-flex align-items-start" role="status">
+                  <div class="me-3" style="margin-top: 2px;">
+                    <i class="fa-regular fa-circle-info text-primary fs-5"></i>
+                  </div>
+                  <div>
+                    <strong class="text-dark">Day use passes not required for this day.</strong>
+                  </div>
+                </div>
+              }
+            </div>
+          </div>
+        </div>
+    </section>
+
+      </div><!-- /.col-lg-8 -->
+    </div><!-- /.row -->
+  }
+</div>

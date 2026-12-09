@@ -1,0 +1,102 @@
+.account-btn {
+    border: none;
+}
+
+.account-avatar {
+    width: 32px;
+    height: 32px;
+    font-weight: bold;
+    font-size: 0.85rem;
+    flex-shrink: 0;
+}
+
+// Show focus for account button, for accessibility
+.account-btn:focus {
+    border: 2px solid white;
+}
+
+.hamburger-dropdown {
+    max-height: 0;
+    overflow: hidden;
+    // Show the menu collapse isn't jarring
+    transition: max-height 0.35s ease-out, opacity 0.3s ease;
+    opacity: 0;
+    margin-bottom: -16px;
+
+    &.show-menu {
+        max-height: 500px;
+        opacity: 1;
+    }
+}
+
+// Ensure the desktop menu remains visible, fixes a conflict with
+// the mobile menu's functionality to close when clicking anywhere else
+@media (min-width: 576px) {
+    .navbar-collapse {
+        display: flex !important;
+        max-height: none !important;
+        opacity: 1 !important;
+    }
+}
+
+// Get full-width menu to be a bit bigger, and a bit to the left
+@media (min-width: 400px) {
+    .dropdown-menu {
+        width: 300px;
+        margin-left: -150px;
+    }
+}
+
+.dropdown-menu, .hamburger-dropdown {
+
+    .account-avatar {
+        width: 44px;
+        height: 44px;
+        font-size: 1.2rem;
+    }
+
+    // Truncate long names/emails instead of overflowing the dropdown
+    .account-info {
+        min-width: 0;
+
+        > div {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+    }
+
+    // Visually center the icons and better align the text in the dropdown items
+    .dropdown-item i {
+        width: 24px;
+        height: 24px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+}
+
+.btn-header-cart {
+    // Bare .btn has no focus ring: outline is 0 and its box-shadow colour var is unset
+    &:focus-visible {
+        outline: 2px solid white;
+    }
+
+    .badge {
+        display: flex;
+        height: 20px;
+        width: 20px;
+        align-items: center;
+        justify-content: center;
+    }
+
+    @media (min-width: 576px) {
+        i {
+            transform: translateY(-1px);
+        }
+        .badge {
+            height: 18px;
+            width: 18px;
+        }
+    }
+}

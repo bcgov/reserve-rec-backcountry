@@ -1,0 +1,24 @@
+<div class="modal-header">
+  <h4 class="modal-title">{{ title }}</h4>
+</div>
+<div class="modal-body">
+  @if (body) {
+    <p class="mb-3">{{ body }}</p>
+  }
+  @for (note of notes; track note) {
+    <p class="mb-3">{{ note }}</p>
+  }
+  @for (row of details; track row) {
+    <div>
+      <strong>{{ row.label }}:</strong><br>
+      {{ row.eitherOr ? row.eitherOr(row.value) : row.value }}
+      <br><br>
+    </div>
+  }
+</div>
+<div class="modal-footer">
+  @if (cancelText) {
+    <button type="button" class="{{ cancelClass }}" (click)="cancelButton.emit()">{{ cancelText }}</button>
+  }
+  <button type="button" class="{{ confirmClass }}" (click)="confirmButton.emit()">{{ confirmText }}</button>
+</div>

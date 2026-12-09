@@ -1,0 +1,170 @@
+@use 'maplibre-gl/dist/maplibre-gl.css';
+
+@use "bootstrap-icons/font/bootstrap-icons.css";
+
+// regular style toast
+@use 'ngx-toastr/toastr';
+
+:root {
+  --rr-light-blue: #2464A4;
+  --rr-primary-dark: #003366;
+  --amplify-components-button-primary-background-color: rgba(1, 51, 102, 1);
+  --amplify-components-button-primary-hover-background-color: rgba(0, 40, 85, 1);
+  --amplify-components-tabs-item-active-color: rgba(1, 51, 102, 1);
+  --amplify-components-tabs-item-active-border-color: rgba(1, 51, 102, 1);
+  --amplify-components-tabs-item-color: rgba(1, 51, 102, 1);
+  --amplify-components-tabs-item-hover-color: rgba(0, 40, 85, 1);
+  --amplify-components-link-color: rgba(1, 51, 102, 1);
+  --amplify-components-link-hover-color: rgba(0, 40, 85, 1);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --amplify-components-button-primary-background-color: rgba(1, 51, 102, 1);
+    --amplify-components-button-primary-hover-background-color: rgba(0, 40, 85, 1);
+    --amplify-components-tabs-item-active-color: rgba(1, 51, 102, 1);
+    --amplify-components-tabs-item-active-border-color: rgba(1, 51, 102, 1);
+    --amplify-components-tabs-item-color: rgba(1, 51, 102, 1);
+    --amplify-components-tabs-item-hover-color: rgba(0, 40, 85, 1);
+    --amplify-components-link-color: rgba(1, 51, 102, 1);
+    --amplify-components-link-hover-color: rgba(0, 40, 85, 1);
+  }
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
+app-root {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+body.booking-cancel-action-mode app-footer {
+  display: none !important;
+}
+
+// Custom booking card header background
+.bg-booking-header {
+  background-color: #F2F2F2 !important;
+  color: #000;
+}
+
+// Light blue background for navigation sections
+.bg-light-blue-nav {
+  background-color: #ECF6FF;
+}
+
+// Custom disabled button styling
+.bg-disabled {
+  background-color: #F2F2F2 !important;
+}
+
+.text-disabled {
+  color: #C7C7C7 !important;
+}
+
+.bg-disabled {
+  color: #C7C7C7 !important;
+}
+
+.border-disabled {
+  border-color: #656565 !important;
+}
+
+// Medium grey border utility
+.border-medium-grey {
+  border-color: #656565 !important;
+}
+
+.btn-min-width {
+  min-width: 100px;
+}
+
+// Reusable action/dropdown/button utilities for reservation flow and booking pages
+.btn-actions-toggle {
+  &.show,
+  &:active,
+  &:focus {
+    background-color: var(--rr-light-blue);
+    border-color: var(--rr-light-blue);
+    color: #fff;
+  }
+}
+
+.dropdown-menu-actions .dropdown-item {
+  color: var(--rr-light-blue);
+
+  &:hover,
+  &:focus,
+  &.active,
+  &:active {
+    color: var(--rr-primary-dark);
+  }
+}
+
+// Bootstrap theme overrides for search dropdown
+.search-box .dropdown-menu .option-item {
+
+  .dropdown-item {
+    overflow: hidden;
+    text-overflow: ellipsis;
+
+    &:disabled {
+      margin-top: .5rem;
+    }
+  }
+
+  &:last-child {
+    margin-bottom: 1rem;
+  }
+}
+
+  // drop the modal a little on the screen
+.modal-content {
+  top: 25vh !important; 
+}
+
+// Global booking card styles
+.booking-card {
+  border-color: #C7C7C7;
+  .card-header {
+    border-bottom: 1px solid #C7C7C7;
+  }
+  .card-field-icon-flex {
+    display: flex;
+    align-items: first baseline;
+
+    i {
+      transform: translateY(-1px);
+    }
+  }
+}
+
+// Global booking action button styles
+.btn-booking-action {
+  font-size: 1rem;
+}
+
+.form-action-bar {
+  z-index: 1020;
+
+  .action-bar-button-wrapper {
+    gap: 0 1rem;
+
+    button {
+      width: 100%;
+      min-height: 48px;
+      text-overflow: ellipsis;
+      overflow: hidden;
+      white-space: nowrap;
+      
+      @media (min-width: 768px) {
+        width: auto;
+      }
+    }
+  }
+}

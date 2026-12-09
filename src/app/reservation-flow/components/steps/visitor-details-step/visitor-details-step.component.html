@@ -1,0 +1,48 @@
+<div class="container-fluid">
+  <div class="row justify-content-center">
+    <div class="col-12 col-lg-10 px-0">
+
+      <!-- Occupant Details Card -->
+      <div class="card booking-card mb-4 shadow-none">
+        <div class="card-header bg-booking-header p-3 px-sm-4">
+          <h4 class="fs-6 mb-0 py-3 fw-semibold">Occupant details</h4>
+        </div>
+        <div class="card-body px-3 px-sm-4 py-4">
+          <!-- Explanation Text -->
+          <div class="mb-3">
+            <p class="fs-6 mb-4">Day-use passes can only be redeemed by the account holder that booked the reservation.
+            </p>
+            <p class="text-muted fw-bold fs-6 mb-3">We will use the following information from your account in this booking:</p>
+          </div>
+
+          <app-account-info class="mb-4 occupant-info" [info]="accountInfo"></app-account-info>
+
+          <!-- Text Message Reminders -->
+          <div class="rounded bg-white">
+            @if (!hasMobilePhone()) {
+              <div class="bg-warning-subtle border border-warning rounded p-3 mb-4 d-flex">
+                <div class="me-3">
+                  <i class="fa-regular fa-triangle-exclamation text-warning"></i>
+              </div>
+              <div>
+                <h6>We do not have a mobile number on record for you.</h6>
+                <p>Add a mobile phone number to your account to enable text message reminders.</p>
+                <button class="btn btn-primary fw-bold py-2 px-3" (click)="onAddPhoneNumber()">Add phone number</button>
+              </div>
+            </div>
+          }
+          <h5 class="fs-6 fw-semibold">Text message reminders opt-in</h5>
+            <div class="d-flex align-items-center form-check sms-optin py-2 px-0">
+              <input class="form-check-input ms-1 me-3" type="checkbox" id="smsReminders" [(ngModel)]="smsOptIn"
+                [disabled]="!hasMobilePhone()" (change)="onSmsOptInChange()">
+              <label class="form-check-label mt-1" for="smsReminders">
+                I would like to receive reminders via text message
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>

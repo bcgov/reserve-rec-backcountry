@@ -1,0 +1,141 @@
+<div class="container mt-4 mb-5 px-4">
+  <app-breadcrumb></app-breadcrumb>
+
+  @if (previousMode) {
+    <div class="pt-2 mb-4">
+      <button class="btn btn-outline-primary rounded-1 fw-bold mb-2 py-2 px-3" routerLink="/my-bookings">
+        <i class="fa-solid fa-circle-chevron-left me-2"></i>
+        Back
+      </button>
+    </div>
+
+    <div class="row mb-5">
+      <h1 class="fw-bold text-primary">Previous bookings</h1>
+    </div>
+
+    <div class="btn-group pb-3 mb-4" role="group" aria-label="Previous booking type">
+      <button type="button" class="btn rounded-1 fw-bold me-2 py-2 px-3"
+        [class.btn-primary]="previousTab === 'completed'"
+        [class.btn-outline-primary]="previousTab !== 'completed'"
+        [attr.aria-pressed]="previousTab === 'completed'"
+        (click)="previousTab = 'completed'">
+        Completed
+      </button>
+      <button type="button" class="btn rounded-1 fw-bold py-2 px-3"
+        [class.btn-primary]="previousTab === 'cancelled'"
+        [class.btn-outline-primary]="previousTab !== 'cancelled'"
+        [attr.aria-pressed]="previousTab === 'cancelled'"
+        (click)="previousTab = 'cancelled'">
+        Cancelled
+      </button>
+    </div>
+
+    @if (!loading) {
+      @let previousList = previousTab === 'completed' ? pastBookings : cancelledBookings;
+      @if (previousList.length > 0) {
+        <div class="row g-3 mb-5">
+          @for (booking of previousList; track booking.bookingId) {
+            <div class="col-lg-6">
+              <app-bookings-main-card
+                [ariaLabel]="'Booking at ' + booking.geozoneName"
+                [bookingId]="booking.bookingId"
+                [geozoneName]="booking.geozoneName"
+                [facilityName]="booking.facilityName"
+                [productName]="booking.productName"
+                [activityType]="booking.activityType"
+                [passType]="booking.passType"
+                [imageUrl]="booking.imageUrl"
+                [formattedDate]="booking.formattedDate"
+                [isCancelled]="booking.isCancelled"
+                [compact]="true">
+              </app-bookings-main-card>
+            </div>
+          }
+        </div>
+      } @else {
+        <div class="d-flex align-items-center no-bookings border border-primary border-1 rounded-2 fw-bold p-4" role="status" aria-live="polite">
+          <div class="align-self-start pt-1">
+            <i class="fa-regular fa-circle-info text-primary pe-2 d-flex"></i>
+          </div>
+          <div>
+            There are no {{ previousTab }} bookings to display.
+          </div>
+        </div>
+      }
+    }
+  } @else {
+    <div class="row mb-5">
+      <h1 class="fw-bold text-primary">My bookings</h1>
+    </div>
+
+    @if (!loading) {
+      @if (activeBookings.length > 0 || upcomingBookings.length > 0) {
+        <!-- Active Bookings Section -->
+        @if (activeBookings.length > 0) {
+          <section class="mb-5">
+            <h2 class="mb-4 text-primary">Active</h2>
+            <div class="row g-4">
+              @for (booking of activeBookings; track booking.bookingId) {
+                <div class="col-12">
+                  <app-bookings-main-card
+                    [ariaLabel]="'Booking at ' + booking.geozoneName"
+                    [bookingId]="booking.bookingId"
+                    [geozoneName]="booking.geozoneName"
+                    [facilityName]="booking.facilityName"
+                    [productName]="booking.productName"
+                    [activityType]="booking.activityType"
+                    [passType]="booking.passType"
+                    [imageUrl]="booking.imageUrl"
+                    [formattedDate]="booking.formattedDate"
+                    [isCancelled]="booking.isCancelled">
+                  </app-bookings-main-card>
+                </div>
+              }
+            </div>
+          </section>
+        }
+
+        <!-- Upcoming Bookings Section -->
+        @if (upcomingBookings.length > 0) {
+          <section class="pb-3 mb-5">
+            <h2 class="mb-4 text-primary">Upcoming</h2>
+            <div class="row g-4">
+              @for (booking of upcomingBookings; track booking.bookingId) {
+                <div class="col-lg-4 col-md-6">
+                  <app-bookings-main-card
+                    [ariaLabel]="'Booking at ' + booking.geozoneName"
+                    [bookingId]="booking.bookingId"
+                    [geozoneName]="booking.geozoneName"
+                    [facilityName]="booking.facilityName"
+                    [productName]="booking.productName"
+                    [activityType]="booking.activityType"
+                    [passType]="booking.passType"
+                    [imageUrl]="booking.imageUrl"
+                    [formattedDate]="booking.formattedDate"
+                    [isCancelled]="booking.isCancelled">
+                  </app-bookings-main-card>
+                </div>
+              }
+            </div>
+          </section>
+        }
+      } @else {
+        <div class="d-flex align-items-center no-bookings border border-primary border-1 rounded-2 fw-bold p-4 mb-5" role="status" aria-live="polite">
+          <div class="align-self-start pt-1">
+            <i class="fa-regular fa-circle-info text-primary pe-2 d-flex"></i>
+          </div>
+          <div>
+            There are no bookings to display.
+          </div>
+        </div>
+      }
+
+      <!-- Previous bookings (completed + cancelled) live on their own page -->
+      <a class="d-flex align-items-center previous-bookings-link text-decoration-none fw-bold text-primary p-4"
+        routerLink="/my-bookings/previous">
+        <span class="me-4">View previous bookings</span>
+        <i class="fa-solid fa-circle-chevron-right"></i>
+      </a>
+    }
+  }
+</div>

@@ -1,0 +1,126 @@
+<!-- Stepper-based Reservation Flow Template -->
+@if (cartItem) {
+  <app-cart-timer></app-cart-timer>
+}
+<div class="bg-container bg-grey">
+  <div class="container mt-4 mb-5">
+    <!-- Breadcrumbs -->
+    <app-breadcrumb></app-breadcrumb>
+
+    <h1 class="text-primary mb-4 pb-2">Checkout</h1>
+    <app-admission-countdown class="mb-3 d-block"></app-admission-countdown>
+
+    <div class="container-fluid bg-white p-0">
+
+      <app-progress-indicator
+        [totalItems]="1"
+        [currentItemIndex]="0"
+        [currentItemName]="cartItem?.activityName"
+        [queueItems]="cartItems"
+        >
+      </app-progress-indicator>
+
+      <!-- Step Content Container -->
+      <div class="container-fluid bg-grey px-0 pt-4 p-md-4">
+        <!-- Single step container with exclusive display logic -->
+        @switch (currentStep) {
+          <!-- Step 0: Details -->
+          @case (0) {
+            <div class="step-wrapper fade-in">
+              <app-confirm-details-step
+                [form]="form"
+                [cartItem]="cartItem"
+                [bookingSummary]="bookingSummary"
+                (stepCompleted)="onStepCompleted($event)"
+                (stepValidated)="onStepValidated($event)"
+              ></app-confirm-details-step>
+            </div>
+          }
+          <!-- Step 1: Visitor Details -->
+          @case (1) {
+            <div class="step-wrapper fade-in">
+              <app-visitor-details-step
+                [form]="form"
+                [user]="user"
+                [cartItem]="cartItem"
+                [bookingSummary]="bookingSummary"
+                (stepCompleted)="onStepCompleted($event)"
+                (stepValidated)="onStepValidated($event)"
+              ></app-visitor-details-step>
+            </div>
+          }
+          <!-- Step 2: Equipment -->
+          @case (2) {
+            <div class="step-wrapper fade-in equipment-step-wrapper">
+              <app-equipment-step
+                [form]="form"
+                [cartItem]="cartItem"
+                [bookingSummary]="bookingSummary"
+                (stepCompleted)="onStepCompleted($event)"
+                (stepValidated)="onStepValidated($event)"
+                [user]="user"
+              ></app-equipment-step>
+            </div>
+          }
+          <!-- Step 3: Payment (conditionally shown based on feature flag) -->
+          @case (3) {
+            <div class="step-wrapper fade-in">
+              <app-payment-step
+                [form]="form"
+                [user]="user"
+                [cartItem]="cartItem"
+                [bookingSummary]="bookingSummary"
+                [bookingId]="currentBookingId"
+                [sessionId]="currentSessionId"
+                (stepCompleted)="onStepCompleted($event)"
+                (stepValidated)="onStepValidated($event)"
+                (processingChange)="onPaymentProcessingChange($event)"
+              ></app-payment-step>
+            </div>
+          }
+          <!-- Fallback for any unexpected state -->
+          @default {
+            <div class="step-wrapper">
+              <div class="alert alert-warning">
+                <i class="fa-solid fa-exclamation-triangle me-2"></i>
+                Invalid step state. Please refresh the page.
+              </div>
+            </div>
+          }
+        }
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Full Width Navigation Bar -->
+<div class="w-100 bg-light-blue-nav border-top fixed-bottom form-action-bar">
+  <div class="container">
+    <div class="d-flex justify-content-between py-3 action-bar-button-wrapper">
+      <!-- Back to cart on first step, back to the previous step afterwards -->
+      <button
+        type="button"
+        class="btn btn-outline-primary rounded-1 fw-bold"
+        (click)="showBackButton() ? goBack() : backToCart()"
+        >
+        <i class="fa-solid fa-circle-chevron-left me-2"></i>
+        {{ showBackButton() ? getBackButtonLabel() : 'Back to cart' }}
+      </button>
+
+      <button
+        type="button"
+        class="btn btn-primary rounded-1 fw-bold"
+        [class.bg-disabled]="!canProceed() || isSubmitting || isPaymentProcessing"
+        [class.text-disabled]="!canProceed() || isSubmitting || isPaymentProcessing"
+        [class.border-disabled]="!canProceed() || isSubmitting || isPaymentProcessing"
+        [disabled]="!canProceed() || isSubmitting || isPaymentProcessing"
+        (click)="proceedToNext()"
+        >
+        @if (isSubmitting || isPaymentProcessing) {
+          <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+        }
+        {{ isSubmitting || isPaymentProcessing ? 'Processing…' : getNextButtonLabel() }}
+      </button>
+    </div>
+  </div>
+</div>

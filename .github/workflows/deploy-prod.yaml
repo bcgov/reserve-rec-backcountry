@@ -1,0 +1,138 @@
+name: Deploy Reserve-Rec-Public Prod
+
+run-name: Deploying ${{ github.ref_name }} (Public) to prod
+
+on:
+  workflow_dispatch:
+    inputs:
+      releaseTag:
+        description: "Tag of version to be promoted to prod"
+        required: true
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: deploy-reserve-rec-public-prod
+  cancel-in-progress: false
+
+env:
+  S3_BUCKET: ${{ vars.S3_BUCKET }}
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: prod
+    strategy:
+      max-parallel: 1
+      matrix:
+        node-version: [22.x]
+    steps:
+      ### Restore cdk.out cache
+      - name: Restore cdk.out cache
+        uses: actions/cache@v4
+        with:
+          path: cdk.out
+          # A static cache key is fine since cdk deploy will overwrite files as needed
+          key: ${{ runner.os }}-prod-cdk-out
+          restore-keys: |
+            ${{ runner.os }}-prod-cdk-out
+
+      ### Checkout GitHub Repo
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Install AWS CDK
+        run: |
+          yarn
+          yarn global add aws-cdk
+
+      ### Assume AWS IAM Role
+      - name: Get AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_TO_ASSUME }}
+          role-session-name: GitHub_to_AWS_via_FederatedOIDC
+          aws-region: ${{ vars.AWS_REGION }}
+
+      ### CDK Deploy
+      - name: CDK Deploy
+        run: export LOG_LEVEL=debug && cdk deploy -c @context=prod --all --require-approval never --rollback
+
+      ### Save cdk.out cache
+      - name: Save cdk.out cache
+        uses: actions/cache@v4
+        with:
+          path: cdk.out
+          key: ${{ runner.os }}-prod-cdk-out
+
+      ### Install if no cache exists ###
+      - name: Setup node
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: "yarn"
+          cache-dependency-path: "yarn.lock"
+      - run: yarn install --silent --frozen-lockfile
+
+      ### Build ###
+      - name: Cache Build
+        id: cache-build
+        uses: actions/cache@v4
+        with:
+          path: |
+            **dist
+          key: ${{ github.sha }}-dist
+      - name: Run yarn build
+        if: steps.cache-build.outputs.cache-hit != 'true'
+        env:
+          GH_HASH: ${{ github.sha }}
+        run: |
+          sed 's@localConfigEndpoint@'true'@g' src/env.js.template | sed 's@localGHHash@'"$GH_HASH"'@g' > src/env.js
+          yarn build
+
+      ### Upload dist to S3 ###
+      - name: Deploy to S3
+        env:
+          DIR_NAME: ${{ github.sha }}
+        run: |
+          echo "Deploying to $S3_BUCKET/$DIR_NAME"
+          aws s3 sync dist s3://$S3_BUCKET/$DIR_NAME
+          # No rm before sync: hashed chunks are immutable and tabs opened before the
+          # deploy still need them. index.html is copied explicitly because sync
+          # skips a file whose size and mtime happen to match.
+          aws s3 sync dist s3://$S3_BUCKET/latest
+          aws s3 cp dist/reserve-rec-public/browser/index.html s3://$S3_BUCKET/latest/reserve-rec-public/browser/index.html
+
+      ### Publish the /dayuse copy for the front door ###
+      # Same artifacts as latest/, but served path-mounted at reserve-rec front door's
+      # /dayuse* behavior (path-preserving S3 origin, originPath ''). The only file that
+      # differs is index.html's <base href>, which anchors the router, asset URLs, and
+      # relative API calls under the /dayuse/ prefix.
+      - name: Deploy /dayuse prefix to S3
+        env:
+          S3_BUCKET: ${{ vars.S3_BUCKET }}
+        run: |
+          cp -r dist/reserve-rec-public/browser dayuse-dist
+          sed -i 's@<base href="/">@<base href="/dayuse/">@' dayuse-dist/index.html
+          grep -q '<base href="/dayuse/">' dayuse-dist/index.html || { echo "base href rewrite failed"; exit 1; }
+          aws s3 sync dayuse-dist s3://$S3_BUCKET/dayuse
+          aws s3 cp dayuse-dist/index.html s3://$S3_BUCKET/dayuse/index.html
+
+      ### Invalidate CloudFront Cache ###
+      - name: Invalidate CloudFront Cache
+        env:
+          DISTRIBUTION_ID: ${{ vars.CLOUDFRONT_DISTRIBUTION_ID }}
+        run: |
+          echo "Invalidating CloudFront Distribution ID: $DISTRIBUTION_ID"
+          aws cloudfront create-invalidation --distribution-id $DISTRIBUTION_ID --paths "/*"
+
+      ### Invalidate Front Door Cache (skipped until the var is set) ###
+      - name: Invalidate Front Door Cache
+        if: ${{ vars.FRONT_DOOR_DISTRIBUTION_ID != '' }}
+        env:
+          DISTRIBUTION_ID: ${{ vars.FRONT_DOOR_DISTRIBUTION_ID }}
+        run: |
+          echo "Invalidating Front Door Distribution ID: $DISTRIBUTION_ID"
+          aws cloudfront create-invalidation --distribution-id $DISTRIBUTION_ID --paths "/dayuse/*"

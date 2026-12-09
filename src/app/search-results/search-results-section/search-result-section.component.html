@@ -1,0 +1,14 @@
+<div
+  class="mb-4"
+  role="region"
+  [attr.aria-labelledby]="id"
+>
+  <h3
+    class="fw-bold my-4"
+    [id]="id"
+  >{{ title }}</h3>
+  <div>
+    <!-- this is where the results go -->
+    <ng-content></ng-content>
+  </div>
+</div>

@@ -1,0 +1,143 @@
+<nav aria-label="Main navigation" class="navbar navbar-expand-sm bg-primary py-3">
+  <div class="container">
+    <a class="navbar-brand" href="">
+      <img src="assets/images/BCParks_Primary_Reversed-cropped-0080416cb5f347c8e7c33f32739f17ca.svg"
+        alt="BC Parks" height="45">
+    </a>
+
+    <!-- Mobile layout: Cart and Hamburger in flex container -->
+    <div class="d-sm-none d-flex gap-2 ms-auto">
+      <!-- Cart icon visible only on smallest screens -->
+       @if (user) {
+      <a class="btn btn-header-cart text-light d-flex align-items-center gap-1 px-1" routerLink="/cart" title="Cart" [attr.aria-label]="cartLabel">
+        <i class="fa-regular fa-cart-shopping fa-lg" aria-hidden="true"></i>
+        @if (cartItemCount > 0) {
+          <span class="badge rounded-circle bg-white text-dark">{{ cartItemCount }}</span>
+        }
+      </a>
+      }
+
+      <!-- Hamburger only visible only when collapsed -->
+      <button
+        class="navbar-toggler border-0 px-1"
+        type="button"
+        aria-controls="navbarSupportedContent"
+        [attr.aria-expanded]="!hamburgerIcon"
+        aria-label="Toggle navigation"
+        (click)="toggleHamburger()"
+        >
+        <i [class]="'bi fa-2xl text-light'" [ngClass]="hamburgerIcon ? 'bi-list' : 'bi-x'"></i>
+      </button>
+    </div>
+
+    <!-- Full width menu -->
+    <div class="collapse navbar-collapse" id="navbarSupportedContentFull">
+      <ul class="navbar-nav ms-auto align-items-center">
+        <li class="nav-item">
+          @if (user){
+          <a class="btn btn-header-cart text-light fw-bold d-flex align-items-center gap-1" routerLink="/cart" [attr.aria-label]="cartLabel">
+            <i class="fa-regular fa-cart-shopping" aria-hidden="true"></i>
+            @if (cartItemCount > 0) {
+              <span class="badge rounded-circle bg-white text-dark">{{ cartItemCount }}</span>
+            }
+          </a>
+          }
+        </li>
+        <li class="nav-item dropdown">
+          @if (user) {
+            <button
+              class="account-btn btn dropdown-toggle text-light fw-bold d-flex align-items-center gap-1"
+              type="button"
+              id="accountDropdown"
+              data-bs-toggle="dropdown"
+              [attr.aria-expanded]="!hamburgerIcon"
+              attr.aria-label="Account menu for {{ user.given_name }} {{ user.family_name }}"
+              >
+              <span aria-hidden="true" class="account-avatar bg-info text-dark rounded-circle d-flex align-items-center justify-content-center">{{ userInitials }}</span>
+            </button>
+            <div class="dropdown-menu dropdown-menu-end p-0" aria-labelledby="accountDropdown">
+              <li class="nav-item d-flex align-items-center gap-2 p-3">
+                <span class="account-avatar bg-info text-dark rounded-circle d-flex align-items-center justify-content-center">{{ userInitials }}</span>
+                <div class="account-info">
+                  <div class="fw-bold text-uppercase text-dark">{{ user.given_name }} {{ user.family_name }}</div>
+                  <div class="text-muted small">{{ user.email }}</div>
+                </div>
+              </li>
+              <div class="dropdown-section py-2 border-top border-1">
+                <li class="nav-item"><a class="dropdown-item p-3 text-dark" routerLink="/my-bookings"><i class="fa-regular fa-calendar-week me-2 text-secondary"></i>My bookings</a></li>
+                <li class="nav-item"><a class="dropdown-item p-3 text-dark" routerLink="/account-details"><i class="fa-solid fa-user-gear me-2 text-secondary"></i>Account settings</a></li>
+              </div>
+              <div class="dropdown-section py-2 border-top border-1">
+                <button class="dropdown-item p-3 text-danger" (click)="logout()"><i class="fa-solid fa-right-from-bracket me-2"></i>Log out</button>
+              </div>
+            </div>
+          }
+          @if (!user) {
+            <li class="nav-item">
+              <a class="account-btn btn text-primary bg-light fw-bold rounded-1" routerLink="/login">
+                Log in
+              </a>
+            </li>
+          }
+        </li>
+      </ul>
+    </div>
+  </div>
+  <!-- Hamburger submenu -->
+  <div
+    class="hamburger-dropdown d-sm-none w-100"
+    [ngClass]="{'show-menu': !hamburgerIcon}"
+    id="navbarSupportedContent">
+    <ul class="navbar-nav ms-auto text-primary bg-light mt-3">
+      <li class="nav-item dropdown">
+        @if (user) {
+          <li class="nav-item d-flex align-items-center gap-2 p-3">
+            <span class="account-avatar bg-info text-dark rounded-circle d-flex align-items-center justify-content-center">{{ userInitials }}</span>
+            <div class="account-info ">
+              <div class="fw-bold text-uppercase text-dark">{{ user.given_name }} {{ user.family_name }}</div>
+              <div class="text-muted small">{{ user.email }}</div>
+            </div>
+          </li>
+          <div class="dropdown-section py-2 border-top border-1">
+            <li class="nav-item"><a class="dropdown-item p-3 text-dark" routerLink="/my-bookings"><i class="fa-regular fa-calendar-week me-2 text-secondary"></i>My bookings</a></li>
+            <li class="nav-item"><a class="dropdown-item p-3 text-dark" routerLink="/account-details"><i class="fa-solid fa-user-gear me-2 text-secondary"></i>Account settings</a></li>
+          </div>
+          <div class="dropdown-section py-2 border-top border-1">
+            <li class="nav-item"><a class="dropdown-item p-3 text-danger" (click)="logout()"><i class="fa-solid fa-right-from-bracket me-2"></i>Log out</a></li>
+          </div>
+        }
+        @if (!user) {
+          <li class="nav-item"><a class="dropdown-item p-3" routerLink="/login">Log In</a></li>
+        }
+      </li>
+    </ul>
+  </div>
+</nav>
+@if (user && migrationPending) {
+  <section class="container my-3" aria-labelledby="migration-banner-title">
+    <div class="alert alert-warning mb-0" role="status">
+      <h2 class="h5" id="migration-banner-title">Confirm your BC Parks account migration</h2>
+      @if (migrationEmailSent) {
+        <p>Check your email at <strong>{{ user.email }}</strong> and follow the latest link to confirm.</p>
+        <button class="btn btn-outline-primary" type="button" [disabled]="migrationEmailSending" (click)="requestMigrationConfirmation()">
+          {{ migrationEmailSending ? 'Sending email...' : 'Resend confirmation link' }}
+        </button>
+      } @else {
+        <p>Confirm the transfer of your bookings to your BCSC account. We will email a one-time confirmation link to
+          <strong>{{ user.email }}</strong>.</p>
+        <button class="btn btn-primary" type="button" [disabled]="migrationEmailSending" (click)="requestMigrationConfirmation()">
+          {{ migrationEmailSending ? 'Sending email...' : 'Email me a confirmation link' }}
+        </button>
+        @if (migrationEmailError) {
+          <p class="text-danger mt-2 mb-0" role="alert">{{ migrationEmailError }}</p>
+        }
+      }
+    </div>
+  </section>
+}
+@if (showBanner) {
+  <div class="env-banner text-center bg-danger text-white py-2">
+    This is the <strong>{{ envName }}</strong> environment. The content you are viewing is not final and subject to
+    change.
+  </div>
+}

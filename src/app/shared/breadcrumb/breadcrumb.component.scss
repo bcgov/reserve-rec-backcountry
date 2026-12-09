@@ -1,0 +1,35 @@
+.breadcrumb {
+  background-color: transparent;
+  padding: 0;
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: hidden;
+  white-space: nowrap;
+
+  .breadcrumb-item {
+    display: inline-block;
+    flex-shrink: 0;
+
+    &.active {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      flex-shrink: 1;
+    }
+  }
+}
+
+// Hide Bootstrap's default separator
+.custom-breadcrumb .breadcrumb-item + .breadcrumb-item::before {
+  display: none;
+}
+
+// Custom separator styling
+.breadcrumb-separator {
+  display: inline-block;
+  padding: 0 0.5rem;
+  color: #6c757d;
+  
+  i {
+    font-size: 0.75rem;
+  }
+}

@@ -1,0 +1,11 @@
+<app-header></app-header>
+<app-infinite-loading-bar></app-infinite-loading-bar>
+<app-loading-overlay></app-loading-overlay>
+
+<div class="content">
+  <router-outlet />
+</div>
+
+@if (!hideFooter) {
+  <app-footer class="footer"></app-footer>
+}

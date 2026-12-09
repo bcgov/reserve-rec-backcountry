@@ -1,0 +1,130 @@
+<section>
+  <div class="search-container">
+    <div class="search-box bg-primary rounded text-light mx-auto">
+      <h1 class="h4 mb-0">Book a day-use pass</h1>
+      <div>
+        <p class="mb-2">Where would you like to go?</p>
+        <ngds-picklist-input
+          [control]="form?.controls?.['facilitySelect']"
+          [inputClasses]="['text-black', 'form-control-lg']"
+          [selectionListItems]="options"
+          [placeholder]="'Select a park'"
+          [dropdownClasses]="['w-100', 'grouped-picklist']"
+          [dynamicPositioning]="false"
+          [autoCloseBehaviour]="'inside'"
+        >
+          <i
+            ngdsInputPrepend
+            class="text-dark fa-regular fa-location-dot"
+          ></i>
+        </ngds-picklist-input>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Blurb -->
+<section>
+  <div class="blurb-content container mt-4 pt-5 pb-4">
+    <h2 class="text-primary text-center mb-0 pt-2">Before you book</h2>
+    <hr class="section-underline mx-auto mb-4">
+    <p>
+      Day-use passes are required at some popular BC Parks during the summer and winter seasons. Reserving a pass
+      helps us manage the number of park visitors, when and where required, so we can protect the park and you can
+      have a better visiting experience.
+    </p>
+
+    <p>
+      Detailed program information and history can be found on the <a
+        href="https://bcparks.ca/reservations/day-use-passes/"
+        target="_blank"
+        noopener
+        noreferrer
+      >day-use pass information page</a>.
+    </p>
+  </div>
+
+  <!-- Accordion -->
+  <div class="blurb-accordion container pb-5">
+    <div
+      id="accordionFlushExample"
+      class="accordion accordion-flush"
+    >
+      <div class="accordion-item">
+        <h2
+          class="accordion-header border-top border-2 border-bottom"
+          [class.border-bottom-0]="isAccordionOpen"
+        >
+          <button
+            class="accordion-button bg-accordion"
+            [class.collapsed]="!isAccordionOpen"
+            type="button"
+            [attr.aria-expanded]="isAccordionOpen"
+            aria-controls="flush-collapseOne"
+            (click)="toggleAccordion()"
+          >
+            <p class="mb-0">Important booking information</p>
+          </button>
+        </h2>
+        <div
+          id="flush-collapseOne"
+          class="accordion-collapse collapse"
+          [class.show]="isAccordionOpen"
+        >
+          <div
+            class="accordion-body accordion-content border-bottom border-2"
+            [class.border-top-0]="isAccordionOpen"
+          >
+            <div class="accordion-section d-block">
+              <h3 class="accordion-subheader">Book passes starting at 7:00 am PT two days before your visit. Refresh your browser at 7:00 am PT
+                to see new passes available each day.</h3>
+              <ul class="accordion-copy">
+                <li>
+                  There are no first come, first served options upon arrival when passes are required.
+                </li>
+                <li>
+                  There are a set number of passes available each day. Cancelled passes become available again, so check
+                  back frequently.
+                </li>
+                <li>
+                  You may reserve one of each pass type (AM, PM, and ALL DAY) per day.
+                </li>
+                <li>
+                  You cannot transfer your pass to another date, time, location, or person.
+                </li>
+                <li>
+                  Once you select an available pass, you have 15 minutes to complete your  booking. After 15 minutes, the
+                  pass will be made available to others.
+                </li>
+                <li>
+                  If passes are sold out, check again another day. We cannot provide passes via email or special
+                  request.
+                </li>
+              </ul>
+              </div>
+            <div class="accordion-section d-block">
+              <p class="accordion-subheader">Vehicle passes</p>
+              <p class="accordion-copy">
+                Vehicle passes are valid for up to 12 people (adults and children) travelling in the same vehicle.
+              </p>
+            </div>
+            <div class="accordion-section d-block">
+              <p class="accordion-subheader">Trail passes</p>
+              <ul class="accordion-copy">
+                <li>
+                  Trail passes must be booked for each individual person, per day.
+                </li>
+                <li>
+                  A maximum of 4 trail passes may be booked per reservation.
+                </li>
+                <li>
+                  Children 12 and under accompanied by an adult do not require a trail pass.
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

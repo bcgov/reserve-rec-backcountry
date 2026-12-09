@@ -1,0 +1,28 @@
+<a [routerLink]="['/account/bookings', bookingId]" class="text-decoration-none text-dark d-block h-100 booking-card-link" [attr.aria-label]="ariaLabel || 'View booking details'">
+  <div class="card h-100 booking-card" [class.booking-card-compact]="compact">
+    @if (imageUrl) {
+      <img [src]="imageUrl" alt="" class="booking-card-image" />
+    }
+    <div class="p-3 flex-grow-1">
+      <div class="mb-1">
+        <strong class="text-primary fs-5 booking-card-title">{{ geozoneName }}</strong>
+        <i class="fa-solid fa-circle-chevron-right text-primary ms-2"></i>
+      </div>
+      @if (!compact && facilityName) {
+        <div class="text-muted mb-3">{{ facilityName }}</div>
+      }
+      <div class="small mb-1">
+        {{ activityType }}
+        @if (passType) {
+          <span class="booking-card-divider">|</span>{{ passType }}
+        }
+      </div>
+      <div class="small">
+        <span [class.text-decoration-line-through]="isCancelled">{{ formattedDate }}</span>
+        @if (isCancelled) {
+          <span class="text-danger ms-3">Cancelled</span>
+        }
+      </div>
+    </div>
+  </div>
+</a>

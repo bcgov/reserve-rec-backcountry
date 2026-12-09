@@ -1,0 +1,415 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+
+import { LoginComponent } from './login.component';
+import { ConfigService } from '../services/config.service';
+import { provideToastr } from 'ngx-toastr';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
+import { AuthService } from '../services/auth.service';
+import { AuthenticatorService } from '@aws-amplify/ui-angular';
+
+describe('LoginComponent', () => {
+  let component: LoginComponent;
+  let fixture: ComponentFixture<LoginComponent>;
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [LoginComponent],
+      providers: [ConfigService, provideHttpClient(), provideHttpClientTesting(), provideRouter([]), provideToastr()]
+    })
+      .compileComponents();
+
+    fixture = TestBed.createComponent(LoginComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+  });
+
+  it('should create', () => {
+    expect(component).toBeTruthy();
+  });
+
+  // #1031: a shared authenticator kept the first visit's handlers after sign-out.
+  it('gives each visit its own authenticator', () => {
+    const second = TestBed.createComponent(LoginComponent);
+    expect(second.debugElement.injector.get(AuthenticatorService))
+      .not.toBe(fixture.debugElement.injector.get(AuthenticatorService));
+  });
+
+  // #796: a session started in another tab after this page loaded.
+  describe('opening the email form while signed in elsewhere', () => {
+    let navigations: any[];
+    let refreshes: number;
+
+    function signedInElsewhere(signedIn: boolean) {
+      const authService = TestBed.inject(AuthService);
+      authService.checkIfSignedIn = async () => authService.user.set(signedIn ? { sub: 'sub-1' } : null);
+      refreshes = 0;
+      authService.setRefresh = async () => { refreshes++; };
+      navigations = [];
+      TestBed.inject(Router).navigate = async (commands: any[]) => { navigations.push(commands); return true; };
+    }
+
+    (['showBCParksLogin', 'showBCParksSignUp'] as const).forEach(open => {
+      it(`${open} goes to the landing page instead of the form`, async () => {
+        signedInElsewhere(true);
+
+        await component[open]();
+
+        expect(navigations).toEqual([['/']]);
+        expect(component.showAmplifyAuth).toBe(false);
+        expect(refreshes).toBe(1);
+      });
+
+      it(`${open} shows the form when there is no session`, async () => {
+        signedInElsewhere(false);
+
+        await component[open]();
+
+        expect(navigations).toEqual([]);
+        expect(component.showAmplifyAuth).toBe(true);
+        expect(refreshes).toBe(0);
+      });
+    });
+  });
+
+  describe('BC Services Card retry notice', () => {
+    const MESSAGE = 'Your BC Services Card login did not finish. Please try again.';
+    const render = (params: Record<string, string>) => {
+      Object.defineProperty(TestBed.inject(ActivatedRoute).snapshot, 'queryParamMap', {
+        value: convertToParamMap(params),
+        configurable: true,
+      });
+      fixture = TestBed.createComponent(LoginComponent);
+      component = fixture.componentInstance;
+      fixture.detectChanges();
+      return fixture.nativeElement as HTMLElement;
+    };
+
+    it('opens the email sign-in form directly for the migration prompt', () => {
+      const content = render({ reason: 'migration' });
+
+      expect(component.showAmplifyAuth).toBe(true);
+      expect(content.textContent).toContain('Sign in to your BC Parks account');
+      expect(content.textContent).toContain('BC Parks account you want to migrate');
+    });
+
+    it('is shown as an alert with ?bcsc=retry', () => {
+      const alert = render({ bcsc: 'retry' }).querySelector('[role="alert"]');
+
+      expect(alert?.textContent?.trim()).toBe(MESSAGE);
+    });
+
+    it('is not shown without the param', () => {
+      expect(render({}).textContent).not.toContain(MESSAGE);
+    });
+
+    it('is not shown for other values', () => {
+      expect(render({ bcsc: 'other' }).textContent).not.toContain(MESSAGE);
+    });
+  });
+
+  // #628: Cognito's own errors named the user pool client in the sign-in alert.
+  // Every wrapped handler must replace the raw error with a generic message.
+  describe('auth errors are not surfaced verbatim', () => {
+    const RAW = 'User pool client 1a0cfcigjl0c1esdeihuqnl9vu does not exist.';
+
+    const handlers: (keyof LoginComponent['services'])[] = [
+      'handleSignIn',
+      'handleSignUp',
+      'handleConfirmSignUp',
+      'handleForgotPassword',
+      'handleForgotPasswordSubmit',
+    ];
+
+    handlers.forEach(name => {
+      it(`${name} replaces the underlying error`, async () => {
+        spyOn(console, 'error');
+        // Force the wrapped call to fail the way Cognito would.
+        spyOn<any>(component, 'withGenericError').and.callThrough();
+        const thrown = await (component.services[name] as any)({})
+          .then(() => null, (e: Error) => e);
+
+        expect(thrown).toBeTruthy();
+        expect(thrown.message).not.toContain('User pool client');
+        expect(thrown.message).not.toContain('1a0cfcigjl0c1esdeihuqnl9vu');
+        expect(thrown.message.length).toBeGreaterThan(0);
+      });
+    });
+
+    it('logs the original error for debugging', async () => {
+      const spy = spyOn(console, 'error');
+      await (component.services.handleSignIn as any)({}).catch(() => undefined);
+
+      expect(spy).toHaveBeenCalled();
+      expect(spy.calls.mostRecent().args[0]).toBe('Auth error:');
+    });
+
+    it('does not leak the raw message when Cognito names the pool client', async () => {
+      spyOn(console, 'error');
+      const failing = () => Promise.reject(new Error(RAW));
+      const thrown = await (component as any)
+        .withGenericError(failing, 'Generic message.')
+        .then(() => null, (e: Error) => e);
+
+      expect(thrown.message).toBe('Generic message.');
+    });
+  });
+  // #685: the browser's own constraint check refused the submit and only moved
+  // focus to the first bad field, so handleSignUp never ran and no message was
+  // ever shown. The form has to report its own errors.
+  describe('sign-up field errors are reachable', () => {
+    it('turns off native validation on the sign-up form', () => {
+      const form = document.createElement('form');
+      const host: HTMLElement = fixture.nativeElement;
+      spyOn(host, 'querySelector').and.returnValue(form as any);
+
+      component.ngAfterViewChecked();
+
+      expect(form.noValidate).toBeTrue();
+    });
+
+    it('reports a blank password instead of failing silently', async () => {
+      spyOn(console, 'error');
+      const thrown = await (component.services.handleSignUp as any)({
+        username: 'someone@example.com',
+        password: '',
+      }).then(() => null, (e: Error) => e);
+
+      expect(component.passwordError).toBe('Password is required');
+      expect(thrown.message).toContain('Password');
+    });
+
+    // The only hook that can put a message on Amplify's own email, password and
+    // confirm password fields; anything it names is rendered under that field.
+    describe('validateCustomSignUp', () => {
+      const validate = (formData: Record<string, string>, touched: Record<string, boolean> = {}) =>
+        (component.services as any).validateCustomSignUp(formData, touched);
+
+      const filled = {
+        email: 'someone@example.com',
+        password: 'Passw0rd!',
+        confirm_password: 'Passw0rd!',
+        given_name: 'Sam',
+        family_name: 'Park',
+        'custom:mobilePhone': '2505550123',
+        'custom:streetAddress': '1 Main St',
+        'custom:city': 'Victoria',
+        'custom:province': 'British Columbia',
+        'custom:postalCode': 'V8W 9V1',
+        'custom:country': 'Canada',
+      };
+
+      it('stays quiet until the first submit', async () => {
+        expect(await validate({ email: '', password: '', confirm_password: '' })).toBeNull();
+      });
+
+      describe('once Create Account has been pressed', () => {
+        beforeEach(() => {
+          fixture.nativeElement.dispatchEvent(new Event('submit', { bubbles: true }));
+        });
+
+        it('names the email field when it is blank', async () => {
+          const errors = await validate({ ...filled, email: '' });
+
+          expect(errors.email).toBe('Email is required');
+          expect(component.summaryError).toContain('Email');
+        });
+
+        it('names the email field when the address is malformed', async () => {
+          expect((await validate({ ...filled, email: 'notanemail' })).email)
+            .toBe('Please enter a valid email address');
+        });
+
+        // Amplify's own password validator returns nothing for a field that has
+        // never had focus, so a straight-to-submit blank password needs covering.
+        it('names an untouched blank password', async () => {
+          expect((await validate({ ...filled, password: '', confirm_password: '' })).password)
+            .toBe('Password is required');
+        });
+
+        it('leaves a touched password to Amplify', async () => {
+          const errors = await validate({ ...filled, password: '', confirm_password: '' }, { password: true });
+
+          expect(errors.password).toBeUndefined();
+        });
+
+        it('rejects a blank confirmation', async () => {
+          expect((await validate({ ...filled, confirm_password: '' })).confirm_password)
+            .toBe('Please confirm your password.');
+        });
+
+        it('rejects a mismatch', async () => {
+          expect((await validate({ ...filled, confirm_password: 'Passw0rd?' })).confirm_password)
+            .toBe('Passwords do not match.');
+        });
+
+        it('accepts a complete set of credentials', async () => {
+          expect(await validate(filled)).toBeNull();
+        });
+
+        // #834: the submit used to get through to handleSignUp, whose thrown
+        // "Invalid fields" alert then sat under the summary saying the same
+        // thing. Blocking here keeps it to one message.
+        it('blocks the submit when only an address field is bad', async () => {
+          const errors = await validate({ ...filled, 'custom:city': '' });
+
+          expect(errors).not.toBeNull();
+          expect(component.summaryError).toContain('City');
+        });
+      });
+    });
+  });
+
+  // #685: a duplicate account is only detectable at submit, and the generic
+  // wrapper reduced it to an unactionable message at the foot of the form.
+  describe('sign-up failures name the field to change', () => {
+    const fail = (error: unknown) => {
+      try {
+        (component as any).failSignUp(error);
+        return null;
+      } catch (e) {
+        return e as Error;
+      }
+    };
+
+    beforeEach(() => spyOn(console, 'error'));
+
+    it('puts an existing account on the email field', () => {
+      const thrown = fail({ name: 'UsernameExistsException' });
+
+      expect(component.emailError).toContain('already exists');
+      expect(thrown?.message).toContain('already exists');
+    });
+
+    // Cognito only reports the clash at submit, so the message has to survive
+    // the next validation pass to stay on the field the user has to change.
+    it('keeps the message on the email field until the address changes', async () => {
+      try {
+        (component as any).failSignUp({ name: 'UsernameExistsException' }, 'taken@example.com');
+      } catch { /* expected */ }
+      fixture.nativeElement.dispatchEvent(new Event('submit', { bubbles: true }));
+
+      const complete = {
+        password: 'Passw0rd!', confirm_password: 'Passw0rd!',
+        given_name: 'Test', family_name: 'User',
+        'custom:streetAddress': '123 Main St', 'custom:city': 'Victoria',
+        'custom:province': 'BC', 'custom:postalCode': 'V8W9V1',
+        'custom:country': 'Canada', 'custom:mobilePhone': '+12505551234',
+      };
+      const validate = (email: string) =>
+        (component.services as any).validateCustomSignUp({ ...complete, email }, {});
+
+      expect((await validate('taken@example.com')).email).toContain('already exists');
+      expect(await validate('someone.else@example.com')).toBeNull();
+    });
+
+    it('lists the email field in the summary', () => {
+      fail({ name: 'UsernameExistsException' });
+
+      expect(component.summaryError).toContain('Email');
+    });
+
+    it('keeps the generic message for an unmapped failure', () => {
+      const thrown = fail({ name: 'InternalErrorException' });
+
+      expect(thrown?.message).toBe(
+        'We could not create your account. Please check your details and try again.'
+      );
+      expect(component.emailError).toBe('');
+    });
+
+    it('matches on name, not the SDK v2 code field', () => {
+      const thrown = fail({ code: 'UsernameExistsException' });
+
+      expect(thrown?.message).not.toContain('already exists');
+    });
+
+    // A trigger refusal already names the field to fix; the generic fallback
+    // threw that away and left the visitor retyping the whole form.
+    it('shows what a trigger refusal actually said', () => {
+      const thrown = fail({
+        name: 'UserLambdaValidationException',
+        message:
+          'PreSignUp failed with error Enter a phone number with its area code, ' +
+          'including a leading + for numbers outside Canada and the US..',
+      });
+
+      expect(thrown?.message).toBe(
+        'Enter a phone number with its area code, including a leading + for ' +
+        'numbers outside Canada and the US.'
+      );
+    });
+
+    it('leaves an unwrapped failure on its canned message', () => {
+      const thrown = fail({ name: 'InvalidPasswordException', message: 'Password did not conform' });
+
+      expect(thrown?.message).toBe('That password does not meet the requirements listed above.');
+    });
+  });
+
+  // #685: the field carried no "(Optional)" marker, so it read as mandatory
+  // while an account could still be created without one. Account settings
+  // already require a mobile number, so sign-up asks for one too.
+  describe('mobile phone', () => {
+    it('is required on submit', async () => {
+      spyOn(console, 'error');
+      const thrown = await (component.services.handleSignUp as any)({
+        username: 'someone@example.com',
+        password: 'Passw0rd!',
+      }).then(() => null, (e: Error) => e);
+
+      expect(component.mobilePhoneError).toBe('Mobile phone is required');
+      expect(thrown.message).toContain('Mobile Phone Number');
+    });
+
+    it('is required on blur', () => {
+      component.validateMobilePhone({ target: { value: '' } } as unknown as Event);
+
+      expect(component.mobilePhoneError).toBe('Mobile phone is required');
+    });
+
+    it('accepts a valid number', () => {
+      component.validateMobilePhone({ target: { value: '+1 (250) 555-1234' } } as unknown as Event);
+
+      expect(component.mobilePhoneError).toBe('');
+    });
+  });
+
+  // The summary drives the error alert; it used to be computed and discarded.
+  describe('error summary', () => {
+    it('names every field currently in error', () => {
+      component.emailError = 'Email is required';
+      component.cityError = 'City is required';
+      (component as any).updateErrorSummary();
+
+      expect(component.summaryError).toContain('Email');
+      expect(component.summaryError).toContain('City');
+      expect(component.summaryError).not.toContain('Province');
+    });
+
+    it('clears once the fields are valid', () => {
+      component.emailError = 'Email is required';
+      (component as any).updateErrorSummary();
+      component.emailError = '';
+      (component as any).updateErrorSummary();
+
+      expect(component.summaryError).toBe('');
+    });
+
+    // The old guard re-threw the previous submit's summary before the errors
+    // were cleared, so a corrected form could never be resubmitted.
+    it('does not block a resubmit with the previous summary', async () => {
+      spyOn(console, 'error');
+      component.summaryError = 'Please fix the following before continuing: City.';
+
+      const thrown = await (component.services.handleSignUp as any)({
+        username: 'someone@example.com',
+        password: '',
+      }).then(() => null, (e: Error) => e);
+
+      expect(thrown.message).toContain('Invalid fields');
+      expect(thrown.message).not.toContain('City.');
+    });
+  });
+});

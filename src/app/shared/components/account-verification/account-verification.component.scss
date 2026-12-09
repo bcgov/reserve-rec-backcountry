@@ -1,0 +1,10 @@
+.verify-alert__resend {
+  border: none;
+  font-weight: bold;
+  color: var(--bs-primary)
+}
+
+.verify-alert__resend:hover {
+  color: var(--bs-primary);
+  background-color: transparent;
+}

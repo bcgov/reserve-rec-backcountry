@@ -1,0 +1,145 @@
+.background {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 45em;
+  z-index: -999;
+  background-color: #f2f0ec;
+}
+
+.scroll-anchor {
+  scroll-margin-top: 1.5rem;
+}
+
+.on-this-page {
+  // The theme sets every h2 to 2rem !important; keep this one the size the old <p> was.
+  h2 {
+    font-size: 1.2rem !important;
+    line-height: 1.5;
+  }
+
+  // Mobile: a plain bulleted list stacked above the content (matches Figma).
+  ul {
+    list-style: disc;
+    padding-left: 1.25rem;
+    margin: -4px 0;
+  }
+
+  a {
+    display: inline-block;
+    padding: 0.25rem 0;
+    color: #1a5a96;
+  }
+
+  // Desktop: a sticky side rail with an active-section indicator.
+  @media (min-width: 992px) {
+    position: sticky;
+    top: 1.5rem;
+
+    ul {
+      list-style: none;
+      padding-left: 0;
+    }
+
+    a {
+      display: block;
+      padding: .625rem .75rem;
+      margin-left: -1px;
+      border-left: 3px solid transparent;
+      color: #2464A4;
+      text-decoration: none;
+
+      &:hover {
+        color: var(--bs-primary);
+      }
+
+      &.active {
+        border-left-color: var(--bs-primary);
+        color: var(--bs-primary);
+        font-weight: 700;
+      }
+    }
+  }
+}
+
+.section-underline {
+  height: 3px;
+  border: none; 
+  opacity: 1;
+  background-color: #FCBA19;
+  max-width: 80px;
+}
+
+.hero-section {
+  min-height: 384px;
+  display: flex;
+  align-items: center;
+  background-repeat: no-repeat;
+}
+
+.wrapper-facility-tldr {
+  i, img {
+    width: 24px;
+    height: 24px;
+  }
+
+  i {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+}
+
+.wrapper-btn-facility, #request-a-pass {
+  .btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 48px;
+  }
+}
+
+@media (min-width: 576px) {
+  .wrapper-btn-facility .btn {
+    width: auto;
+  }
+}
+
+.important-dates {
+  background-color: #F2F0EC;
+  border-color: #E0DDD5 !important;
+  color: #333333;
+
+  dt {
+    flex: 0 0 auto;
+    font-size: 1.125rem;
+    line-height: 1.4;
+  }
+
+  i {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+  }
+}
+
+.disable-btn[disabled],
+.disable-btn[aria-disabled="true"] {
+  opacity: 1;
+  color: #C7C7C7 !important;
+}
+
+.custom-alert {
+  background-color: #F7F9FC;
+  border-color: #053662;
+}
+
+// Stops a very, very long picklist from being a giant obelisk on the page
+::ng-deep ngds-picklist-input .dropdown-menu {
+  max-height: 300px;
+  min-width: stretch;
+  overflow-y: auto;
+}
