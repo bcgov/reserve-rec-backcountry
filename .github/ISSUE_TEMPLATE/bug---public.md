@@ -1,7 +1,7 @@
 ---
-name: Bug - Public
+name: Bug - Backcountry
 about: An undesirable behaviour that needs correction
-title: "[BUG - Public]"
+title: "[BUG - Backcountry]"
 labels: Reservations
 assignees: ''
 

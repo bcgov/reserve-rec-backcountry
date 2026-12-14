@@ -1,7 +1,7 @@
 ---
-name: Spike - Public
+name: Spike - Backcountry
 about: 'Research options prior to Development work '
-title: "[Spike - Public]"
+title: "[Spike - Backcountry]"
 labels: Reservations
 assignees: ''
 

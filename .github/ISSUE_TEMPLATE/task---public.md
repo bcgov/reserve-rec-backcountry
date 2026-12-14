@@ -1,7 +1,7 @@
 ---
-name: Task - Public
+name: Task - Backcountry
 about: A specific piece of work defined value
-title: "[Implementation - Public]"
+title: "[Implementation - Backcountry]"
 labels: ''
 assignees: ''
 
