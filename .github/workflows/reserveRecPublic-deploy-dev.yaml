@@ -1,6 +1,6 @@
-name: Deploy ReserveRecPublic Dev
+name: Deploy ReserveRecBackcountry Dev
 
-run-name: Deploying ${{ github.ref_name }} to ReserveRecPublic Dev Environment
+run-name: Deploying ${{ github.ref_name }} to ReserveRecBackcountry Dev Environment
 
 on:
   push:
@@ -12,7 +12,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: deploy-reserve-rec-public
+  group: deploy-reserve-rec-backcountry
   cancel-in-progress: false
 
 env:
@@ -21,7 +21,7 @@ env:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    environment: reserveRecPublicDev
+    environment: reserveRecBackcountryDev
     strategy:
       max-parallel: 1
       matrix:
@@ -101,22 +101,22 @@ jobs:
           # deploy still need them. index.html is copied explicitly because sync
           # skips a file whose size and mtime happen to match.
           aws s3 sync dist s3://$S3_BUCKET/latest
-          aws s3 cp dist/reserve-rec-public/browser/index.html s3://$S3_BUCKET/latest/reserve-rec-public/browser/index.html
+          aws s3 cp dist/reserve-rec-backcountry/browser/index.html s3://$S3_BUCKET/latest/reserve-rec-backcountry/browser/index.html
 
-      ### Publish the /dayuse copy for the front door ###
+      ### Publish the /backcountry copy for the front door ###
       # Same artifacts as latest/, but served path-mounted at reserve-rec front door's
-      # /dayuse* behavior (path-preserving S3 origin, originPath ''). The only file that
+      # /backcountry* behavior (path-preserving S3 origin, originPath ''). The only file that
       # differs is index.html's <base href>, which anchors the router, asset URLs, and
-      # relative API calls under the /dayuse/ prefix.
-      - name: Deploy /dayuse prefix to S3
+      # relative API calls under the /backcountry/ prefix.
+      - name: Deploy /backcountry prefix to S3
         env:
           S3_BUCKET: ${{ vars.S3_BUCKET }}
         run: |
-          cp -r dist/reserve-rec-public/browser dayuse-dist
-          sed -i 's@<base href="/">@<base href="/dayuse/">@' dayuse-dist/index.html
-          grep -q '<base href="/dayuse/">' dayuse-dist/index.html || { echo "base href rewrite failed"; exit 1; }
-          aws s3 sync dayuse-dist s3://$S3_BUCKET/dayuse
-          aws s3 cp dayuse-dist/index.html s3://$S3_BUCKET/dayuse/index.html
+          cp -r dist/reserve-rec-backcountry/browser backcountry-dist
+          sed -i 's@<base href="/">@<base href="/backcountry/">@' backcountry-dist/index.html
+          grep -q '<base href="/backcountry/">' backcountry-dist/index.html || { echo "base href rewrite failed"; exit 1; }
+          aws s3 sync backcountry-dist s3://$S3_BUCKET/backcountry
+          aws s3 cp backcountry-dist/index.html s3://$S3_BUCKET/backcountry/index.html
 
       ### Invalidate CloudFront Cache ###
       - name: Invalidate CloudFront Cache
@@ -133,5 +133,5 @@ jobs:
           DISTRIBUTION_ID: ${{ vars.FRONT_DOOR_DISTRIBUTION_ID }}
         run: |
           echo "Invalidating Front Door Distribution ID: $DISTRIBUTION_ID"
-          aws cloudfront create-invalidation --distribution-id $DISTRIBUTION_ID --paths "/dayuse/*"
+          aws cloudfront create-invalidation --distribution-id $DISTRIBUTION_ID --paths "/backcountry/*"
 
