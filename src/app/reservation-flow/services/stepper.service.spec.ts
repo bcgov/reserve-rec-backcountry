@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 
-import { StepperService } from './stepper.service';
+import { StepId, StepperService } from './stepper.service';
 import { FeatureFlagService } from '../../services/feature-flag.service';
 
 describe('StepperService', () => {
@@ -14,25 +14,41 @@ describe('StepperService', () => {
     return TestBed.inject(StepperService);
   };
 
+  const goTo = (service: StepperService, stepId: StepId): void =>
+    service.currentStepIndex.set(service.getSteps().findIndex(step => step.id === stepId));
+
+  it('lists the checkout steps in order without Payment', () => {
+    const service = createService(false);
+
+    expect(service.getSteps().map(step => step.id))
+      .toEqual(['confirm-details', 'agreements', 'visitors-details', 'equipment']);
+  });
+
+  it('lists the checkout steps in order with Payment last', () => {
+    const service = createService(true);
+
+    expect(service.getSteps().map(step => step.id))
+      .toEqual(['confirm-details', 'agreements', 'visitors-details', 'equipment', 'payment']);
+  });
+
   it('does not allow advancing from Equipment when Payment is disabled', () => {
     const service = createService(false);
-    service.markStepValid(2, true);
-    service.currentStepIndex.set(2);
+    service.markStepValid('equipment', true);
+    goTo(service, 'equipment');
 
-    expect(service.getSteps().length).toBe(3);
+    expect(service.currentStepId()).toBe('equipment');
     expect(service.canGoNext()).toBeFalse();
   });
 
   it('allows advancing from Equipment to Payment when Payment is enabled', () => {
     const service = createService(true);
-    service.markStepValid(2, true);
-    service.currentStepIndex.set(2);
+    service.markStepValid('equipment', true);
+    goTo(service, 'equipment');
 
-    expect(service.getSteps().length).toBe(4);
     expect(service.canGoNext()).toBeTrue();
 
-    service.currentStepIndex.set(3);
-    service.markStepValid(3, true);
+    goTo(service, 'payment');
+    service.markStepValid('payment', true);
     expect(service.canGoNext()).toBeFalse();
   });
 });

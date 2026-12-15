@@ -11,7 +11,7 @@
           style="min-width: 3rem; flex-grow: 0;"
           [disabled]="!isStepClickable(i)"
           [class.active]="step.isActive"
-          [class.completed]="isStepCompletedForCurrentItem(step, i)"
+          [class.completed]="isStepCompletedForCurrentItem(step)"
           [class.disabled]="!isStepClickable(i)"
           [class.flex-grow-1]="step.isActive"
           [class.flex-md-fill]="true"
@@ -23,11 +23,11 @@
             <!-- Step Number / Icon -->
             <span
               class="d-flex align-items-center justify-content-center flex-shrink-0"
-              [class.text-success]="isStepCompletedForCurrentItem(step, i)"
-              [class.text-primary]="step.isActive && !isStepCompletedForCurrentItem(step, i)"
-              [class.text-secondary]="!step.isActive && !isStepCompletedForCurrentItem(step, i)"
+              [class.text-success]="isStepCompletedForCurrentItem(step)"
+              [class.text-primary]="step.isActive && !isStepCompletedForCurrentItem(step)"
+              [class.text-secondary]="!step.isActive && !isStepCompletedForCurrentItem(step)"
             >
-              @if (isStepCompletedForCurrentItem(step, i)) {
+              @if (isStepCompletedForCurrentItem(step)) {
                 <i class="fa-regular fa-circle-check fs-5 me-2"></i>
               } @else {
                 <span class="fw-bold fs-6">{{ i + 1 }}.</span>
@@ -39,9 +39,9 @@
             <span
               class="fw-semibold text-truncate d-md-inline"
               [class.d-none]="!step.isActive"
-              [class.text-success]="isStepCompletedForCurrentItem(step, i)"
+              [class.text-success]="isStepCompletedForCurrentItem(step)"
               [class.text-primary]="step.isActive"
-              [class.text-secondary]="!step.isActive && !isStepCompletedForCurrentItem(step, i)"
+              [class.text-secondary]="!step.isActive && !isStepCompletedForCurrentItem(step)"
             >
               {{ getStepTitle(step) }}
             </span>

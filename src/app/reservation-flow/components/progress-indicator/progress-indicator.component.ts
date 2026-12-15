@@ -1,6 +1,6 @@
 import { Component, Input, inject, Output, EventEmitter } from '@angular/core';
 
-import { StepperService, StepConfig } from '../../services/stepper.service';
+import { StepperService, StepConfig, STEP_COMPLETION_FLAGS } from '../../services/stepper.service';
 
 @Component({
   selector: 'app-progress-indicator',
@@ -24,7 +24,7 @@ export class ProgressIndicatorComponent {
   get overallProgressPercentage(): number {
     if (this.totalItems <= 1) return 0;
     const completedItems = this.currentItemIndex;
-    const currentItemProgress = this.currentStepIndex / 3; // Changed from 5 to 3 steps
+    const currentItemProgress = this.currentStepIndex / this.stepperService.getSteps().length;
     return Math.round(((completedItems + currentItemProgress) / this.totalItems) * 100);
   }
 
@@ -41,8 +41,8 @@ export class ProgressIndicatorComponent {
     return step.isActive ? 'bg-white border border-2 border-primary' : 'bg-light';
   }
 
-  getStepBadgeClasses(step: StepConfig, index: number): string {
-    if (this.isStepCompletedForCurrentItem(step, index)) return 'bg-success text-white';
+  getStepBadgeClasses(step: StepConfig): string {
+    if (this.isStepCompletedForCurrentItem(step)) return 'bg-success text-white';
     if (step.isActive) return 'bg-primary text-white';
     return 'bg-secondary text-white';
   }
@@ -77,18 +77,10 @@ export class ProgressIndicatorComponent {
     this.itemSwitched.emit(index);
   }
 
-  isStepCompletedForCurrentItem(step: StepConfig, stepIndex: number): boolean {
+  isStepCompletedForCurrentItem(step: StepConfig | undefined): boolean {
     const currentItem = this.queueItems[this.currentItemIndex];
-    if (!currentItem) return false;
-
-    // Updated to 3 steps (removed step2 - policy review, step5 - payment)
-    const stepCompletionMap = [
-      currentItem.detailsStepCompleted,  // Step 1: Details
-      currentItem.visitorDetailsStepCompleted,  // Step 2: Visitor Details
-      currentItem.equipmentStepCompleted,  // Step 3: Equipment
-    ];
-
-    return stepCompletionMap[stepIndex] || false;
+    if (!currentItem || !step) return false;
+    return !!currentItem[STEP_COMPLETION_FLAGS[step.id]];
   }
 
   isStepClickable(index: number): boolean {
@@ -97,12 +89,12 @@ export class ProgressIndicatorComponent {
 
     // The step is currently active or already completed
     const steps = this.stepperService.getSteps();
-    if (steps[index]?.isActive || this.isStepCompletedForCurrentItem(steps[index], index)) {
+    if (steps[index]?.isActive || this.isStepCompletedForCurrentItem(steps[index])) {
       return true;
     }
 
     // The step is clickable if the PREVIOUS step is completed
     const previousStep = steps[index - 1];
-    return this.isStepCompletedForCurrentItem(previousStep, index - 1);
+    return this.isStepCompletedForCurrentItem(previousStep);
   }
 }

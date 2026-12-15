@@ -679,6 +679,7 @@ export class FacilityDetailsComponent implements OnInit, AfterViewInit, OnDestro
         // TODO: these prevent a payment from being completed so long as they're hard-coded as 0
         feeInformation: { registrationFees: 0, transactionFees: 0, tax: 0, total: 0 },
         detailsStepCompleted: false,
+        agreementsStepCompleted: false,
         visitorDetailsStepCompleted: false,
         equipmentStepCompleted: false,
         paymentStepCompleted: false,

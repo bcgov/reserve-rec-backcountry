@@ -1,0 +1,54 @@
+<div class="container-fluid">
+  <div class="row justify-content-center">
+    <div class="col-12 col-lg-10 px-0">
+
+      <div class="alert alert-info mb-4 border border-1 border-primary px-4 py-3" role="note">
+        <div class="d-flex">
+          <div class="me-2 flex-shrink-0">
+            <i class="text-primary fa-regular fa-circle-info" aria-hidden="true"></i>
+          </div>
+          <div class="text-dark">
+            <div class="mb-1">
+              <strong>
+                Review the
+                <a href="https://bcparks.ca/plan-your-trip/visit-responsibly/backcountry-guide/" target="_blank" rel="noopener">backcountry visitor guide</a>
+                before your trip.
+              </strong>
+            </div>
+            <ul class="small mb-0">
+              <li>Always travel within your ability.</li>
+              <li>Plan and prepare carefully for your trip.</li>
+              <li>Always follow Leave No Trace outdoor ethics.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="card booking-card mb-4 shadow-none">
+        <div class="card-header bg-booking-header p-3 px-sm-4">
+          <h2 class="fs-6 mb-0 py-3 fw-semibold">Agreements</h2>
+        </div>
+        <div class="card-body px-3 px-sm-4 py-4">
+          <h3 class="fs-5 text-primary fw-bold mb-0">Be bear aware</h3>
+          <hr class="section-underline mt-2 mb-3">
+          <p class="mb-0">Bear-safe camping habits are required for your stay. Campers must secure all food and attractants at all times.</p>
+        </div>
+      </div>
+
+      <div class="mt-4 mb-4 p-3 border border-1 rounded-1 border-medium-grey bg-light-blue-nav">
+        <div class="form-check align-items-center d-flex gap-3 justify-content-start">
+          <input
+            class="form-check-input"
+            type="checkbox"
+            [formControl]="$any(form?.get('acknowledgePolicies'))"
+            id="acknowledgePolicies"
+            >
+          <label class="form-check-label fs-6 m-0" for="acknowledgePolicies">
+            I have read and agree to all park policies, and everyone in my group will follow all park rules.
+          </label>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>

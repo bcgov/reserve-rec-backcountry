@@ -23,21 +23,27 @@
       <!-- Step Content Container -->
       <div class="container-fluid bg-grey px-0 pt-4 p-md-4">
         <!-- Single step container with exclusive display logic -->
-        @switch (currentStep) {
-          <!-- Step 0: Details -->
-          @case (0) {
+        @switch (currentStepId) {
+          @case ('confirm-details') {
             <div class="step-wrapper fade-in">
               <app-confirm-details-step
                 [form]="form"
                 [cartItem]="cartItem"
                 [bookingSummary]="bookingSummary"
                 (stepCompleted)="onStepCompleted($event)"
-                (stepValidated)="onStepValidated($event)"
+                (stepValidated)="onStepValidated()"
               ></app-confirm-details-step>
             </div>
           }
-          <!-- Step 1: Visitor Details -->
-          @case (1) {
+          @case ('agreements') {
+            <div class="step-wrapper fade-in">
+              <app-agreements-step
+                [form]="form"
+                (stepValidated)="onStepValidated()"
+              ></app-agreements-step>
+            </div>
+          }
+          @case ('visitors-details') {
             <div class="step-wrapper fade-in">
               <app-visitor-details-step
                 [form]="form"
@@ -45,25 +51,24 @@
                 [cartItem]="cartItem"
                 [bookingSummary]="bookingSummary"
                 (stepCompleted)="onStepCompleted($event)"
-                (stepValidated)="onStepValidated($event)"
+                (stepValidated)="onStepValidated()"
               ></app-visitor-details-step>
             </div>
           }
-          <!-- Step 2: Equipment -->
-          @case (2) {
+          @case ('equipment') {
             <div class="step-wrapper fade-in equipment-step-wrapper">
               <app-equipment-step
                 [form]="form"
                 [cartItem]="cartItem"
                 [bookingSummary]="bookingSummary"
                 (stepCompleted)="onStepCompleted($event)"
-                (stepValidated)="onStepValidated($event)"
+                (stepValidated)="onStepValidated()"
                 [user]="user"
               ></app-equipment-step>
             </div>
           }
-          <!-- Step 3: Payment (conditionally shown based on feature flag) -->
-          @case (3) {
+          <!-- Present only when the enablePayments flag is on -->
+          @case ('payment') {
             <div class="step-wrapper fade-in">
               <app-payment-step
                 [form]="form"
@@ -73,7 +78,7 @@
                 [bookingId]="currentBookingId"
                 [sessionId]="currentSessionId"
                 (stepCompleted)="onStepCompleted($event)"
-                (stepValidated)="onStepValidated($event)"
+                (stepValidated)="onStepValidated()"
                 (processingChange)="onPaymentProcessingChange($event)"
               ></app-payment-step>
             </div>

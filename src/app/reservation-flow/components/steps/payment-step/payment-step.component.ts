@@ -204,7 +204,7 @@ export class PaymentStepComponent implements OnInit, AfterViewInit, AfterViewChe
   
   validateStep(): void {
     const isValid = this.isStepValid();
-    this.stepperService.markStepValid(3, isValid); // Step 3 (0-indexed) - payment is 4th step
+    this.stepperService.markStepValid('payment', isValid);
     this.stepValidated.emit(isValid);
   }
   

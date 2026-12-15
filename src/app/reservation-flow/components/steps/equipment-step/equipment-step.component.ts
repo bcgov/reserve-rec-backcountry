@@ -84,7 +84,7 @@ export class EquipmentStepComponent implements OnInit {
   
   validateStep(): void {
     const isValid = this.isStepValid();
-    this.stepperService.markStepValid(2, isValid);
+    this.stepperService.markStepValid('equipment', isValid);
 
     this.stepValidated.emit(isValid);
   }

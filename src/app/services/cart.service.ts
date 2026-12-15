@@ -37,6 +37,7 @@ export interface CartItem {
     total: number;
   };
   detailsStepCompleted: boolean;
+  agreementsStepCompleted: boolean;
   visitorDetailsStepCompleted: boolean;
   equipmentStepCompleted: boolean;
   paymentStepCompleted: boolean;
