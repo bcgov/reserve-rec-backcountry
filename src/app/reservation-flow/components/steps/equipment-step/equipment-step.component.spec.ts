@@ -21,14 +21,14 @@ describe('EquipmentStepComponent', () => {
     const { component, stepper } = setup('vehicleParking');
 
     expect(component.isStepValid()).toBeFalse();
-    expect(stepper.markStepValid).toHaveBeenCalledWith(2, false);
+    expect(stepper.markStepValid).toHaveBeenCalledWith('equipment', false);
 
     setVehicle(component, 'ABC123', '');
     expect(component.isStepValid()).toBeFalse();
 
     setVehicle(component, 'ABC123', 'British Columbia');
     expect(component.isStepValid()).toBeTrue();
-    expect(stepper.markStepValid).toHaveBeenCalledWith(2, true);
+    expect(stepper.markStepValid).toHaveBeenCalledWith('equipment', true);
   });
 
   it('treats a parking pass as valid when the saved profile already has vehicle info', () => {
@@ -44,6 +44,6 @@ describe('EquipmentStepComponent', () => {
     const { component, stepper } = setup('dayUse');
 
     expect(component.isStepValid()).toBeTrue();
-    expect(stepper.markStepValid).toHaveBeenCalledWith(2, true);
+    expect(stepper.markStepValid).toHaveBeenCalledWith('equipment', true);
   });
 });

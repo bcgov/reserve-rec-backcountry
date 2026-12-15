@@ -116,6 +116,7 @@ export class ActivityDetailsComponent implements OnInit, AfterContentChecked, On
       startDate: this.getStartDate() || '',
       endDate: this.getEndDate() || '',
       detailsStepCompleted: false,
+      agreementsStepCompleted: false,
       visitorDetailsStepCompleted: false,
       equipmentStepCompleted: false,
       paymentStepCompleted: false,

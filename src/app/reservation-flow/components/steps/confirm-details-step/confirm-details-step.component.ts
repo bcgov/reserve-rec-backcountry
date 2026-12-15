@@ -83,7 +83,7 @@ export class ConfirmDetailsStepComponent implements OnInit, OnChanges, OnDestroy
   
   validateStep(): void {
     if (!this.cartItem) {
-      this.stepperService.markStepValid(0, false);
+      this.stepperService.markStepValid('confirm-details', false);
       this.stepValidated.emit(false);
       return;
     }
@@ -93,7 +93,7 @@ export class ConfirmDetailsStepComponent implements OnInit, OnChanges, OnDestroy
 
     const isValid = !!acknowledgeDetails;
 
-    this.stepperService.markStepValid(0, isValid);
+    this.stepperService.markStepValid('confirm-details', isValid);
     this.stepValidated.emit(isValid);
   }
   

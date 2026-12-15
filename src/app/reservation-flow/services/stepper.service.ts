@@ -1,9 +1,20 @@
 import { Injectable, signal, WritableSignal, inject } from '@angular/core';
 import { BehaviorSubject } from 'rxjs';
 import { FeatureFlagService } from '../../services/feature-flag.service';
+import type { CartItem } from '../../services/cart.service';
+
+export type StepId = 'confirm-details' | 'agreements' | 'visitors-details' | 'equipment' | 'payment';
+
+export const STEP_COMPLETION_FLAGS = {
+  'confirm-details': 'detailsStepCompleted',
+  'agreements': 'agreementsStepCompleted',
+  'visitors-details': 'visitorDetailsStepCompleted',
+  'equipment': 'equipmentStepCompleted',
+  'payment': 'paymentStepCompleted'
+} as const satisfies Record<StepId, keyof CartItem>;
 
 export interface StepConfig {
-  id: string;
+  id: StepId;
   title: string;
   description?: string;
   isCompleted: boolean;
@@ -37,6 +48,15 @@ export class StepperService {
         isValid: false,
         isActive: true,
         canNavigateTo: true
+      },
+      {
+        id: 'agreements',
+        title: 'Agreements',
+        description: 'Park policies and visitor guidelines',
+        isCompleted: false,
+        isValid: false,
+        isActive: false,
+        canNavigateTo: false
       },
       {
         id: 'visitors-details',
@@ -90,6 +110,10 @@ export class StepperService {
 
   getCurrentStep(): StepConfig {
     return this.stepsSignal()[this.currentStepIndex()];
+  }
+
+  currentStepId(): StepId {
+    return this.getCurrentStep().id;
   }
 
   getSteps(): StepConfig[] {
@@ -176,8 +200,9 @@ export class StepperService {
     }
   }
 
-  markStepValid(stepIndex: number, isValid: boolean): void {
+  markStepValid(stepId: StepId, isValid: boolean): void {
     const steps = [...this.stepsSignal()];
+    const stepIndex = steps.findIndex(step => step.id === stepId);
     if (steps[stepIndex]) {
       steps[stepIndex].isValid = isValid;
       this.stepsSignal.set(steps);

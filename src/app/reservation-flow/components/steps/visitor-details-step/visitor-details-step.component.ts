@@ -44,7 +44,7 @@ export class VisitorDetailsStepComponent implements OnInit {
 
     // Step is always valid since this screen is informational.
     // Completion is handled by the parent flow when Continue is clicked.
-    this.stepperService.markStepValid(1, true);
+    this.stepperService.markStepValid('visitors-details', true);
     this.stepValidated.emit(true);
   }
 

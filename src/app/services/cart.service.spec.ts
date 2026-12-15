@@ -27,6 +27,7 @@ describe('CartService booking release', () => {
     vehicleInformation: [{ licensePlate: '', licensePlateRegistrationRegion: '' }],
     feeInformation: { registrationFees: 0, transactionFees: 0, tax: 0, total: 0 },
     detailsStepCompleted: false,
+    agreementsStepCompleted: false,
     visitorDetailsStepCompleted: false,
     equipmentStepCompleted: false,
     paymentStepCompleted: false,

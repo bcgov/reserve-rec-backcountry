@@ -1,5 +1,5 @@
 import { ChangeDetectorRef, ElementRef, signal } from '@angular/core';
-import { BehaviorSubject } from 'rxjs';
+import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 
 import { ReservationFlowComponent } from './reservation-flow.component';
@@ -7,7 +7,7 @@ import { CartItem, CartService } from '../services/cart.service';
 import { AuthService } from '../services/auth.service';
 import { BookingService } from '../services/booking.service';
 import { FeatureFlagService } from '../services/feature-flag.service';
-import { StepperService } from './services/stepper.service';
+import { StepId, StepperService } from './services/stepper.service';
 
 describe('ReservationFlowComponent', () => {
   const createCartItem = (): CartItem => ({
@@ -25,6 +25,7 @@ describe('ReservationFlowComponent', () => {
     vehicleInformation: [{ licensePlate: '', licensePlateRegistrationRegion: '' }],
     feeInformation: { registrationFees: 0, transactionFees: 0, tax: 0, total: 25 },
     detailsStepCompleted: true,
+    agreementsStepCompleted: true,
     visitorDetailsStepCompleted: true,
     equipmentStepCompleted: true,
     paymentStepCompleted: false,
@@ -33,15 +34,8 @@ describe('ReservationFlowComponent', () => {
     sessionId: 'session-1'
   });
 
-  const createFlow = (currentStep: number, paymentsEnabled: boolean) => {
+  const createFlow = (currentStepId: StepId, paymentsEnabled: boolean) => {
     const item = createCartItem();
-    const stepperService = {
-      currentStepIndex: signal(currentStep),
-      currentStep$: new BehaviorSubject({} as any),
-      canGoNext: jasmine.createSpy('canGoNext').and.returnValue(currentStep < 3),
-      goNext: jasmine.createSpy('goNext').and.returnValue(true),
-      getCurrentStep: jasmine.createSpy('getCurrentStep').and.returnValue({ isValid: true }),
-    };
     const cartService = {
       items: () => [item],
       updateCartItem: jasmine.createSpy('updateCartItem'),
@@ -52,6 +46,13 @@ describe('ReservationFlowComponent', () => {
     const featureFlagService = {
       isEnabled: jasmine.createSpy('isEnabled').and.returnValue(paymentsEnabled)
     };
+    TestBed.configureTestingModule({
+      providers: [{ provide: FeatureFlagService, useValue: featureFlagService }]
+    });
+    const stepperService = TestBed.inject(StepperService);
+    stepperService.currentStepIndex.set(stepperService.getSteps().findIndex(step => step.id === currentStepId));
+    stepperService.markStepValid(currentStepId, true);
+    spyOn(stepperService, 'goNext').and.returnValue(true);
     const router = jasmine.createSpyObj<Router>('Router', ['navigate']);
     const changeDetectorRef = jasmine.createSpyObj<ChangeDetectorRef>('ChangeDetectorRef', ['detectChanges']);
     const elementRef = { nativeElement: { remove: jasmine.createSpy('remove') } };
@@ -61,7 +62,7 @@ describe('ReservationFlowComponent', () => {
       changeDetectorRef,
       elementRef as unknown as ElementRef,
       router,
-      stepperService as unknown as StepperService,
+      stepperService,
       cartService as unknown as CartService,
       authService as unknown as AuthService,
       bookingService,
@@ -74,7 +75,7 @@ describe('ReservationFlowComponent', () => {
   };
 
   it('finalizes and redirects after Equipment when payment is not required', async () => {
-    const { component, bookingService, redirect } = createFlow(2, false);
+    const { component, bookingService, redirect } = createFlow('equipment', false);
 
     await component.onStepCompleted(true);
 
@@ -86,7 +87,7 @@ describe('ReservationFlowComponent', () => {
   });
 
   it('advances to Payment from Equipment when a positive payment is required', async () => {
-    const { component, stepperService, bookingService, item } = createFlow(2, true);
+    const { component, stepperService, bookingService, item } = createFlow('equipment', true);
 
     await component.onStepCompleted(true);
 
@@ -96,7 +97,7 @@ describe('ReservationFlowComponent', () => {
   });
 
   it('redirects after successful payment without completing the booking twice', async () => {
-    const { component, item, bookingService, redirect, cartService } = createFlow(3, true);
+    const { component, item, bookingService, redirect, cartService } = createFlow('payment', true);
     component.currentBookingId = item.bookingId;
 
     await component.onStepCompleted(true);
@@ -109,7 +110,7 @@ describe('ReservationFlowComponent', () => {
   });
 
   it('delegates Finish on the Payment step to the payment component', () => {
-    const { component } = createFlow(3, true);
+    const { component } = createFlow('payment', true);
     const onSubmit = jasmine.createSpy('onSubmit');
     (component as any).paymentStepComponent = { onSubmit };
 
@@ -117,5 +118,39 @@ describe('ReservationFlowComponent', () => {
 
     expect(onSubmit).toHaveBeenCalledTimes(1);
     expect(component.isSubmitting).toBeFalse();
+  });
+
+  it('marks Agreements completed and advances on Continue', () => {
+    const { component, item, stepperService } = createFlow('agreements', false);
+    item.agreementsStepCompleted = false;
+
+    component.proceedToNext();
+
+    expect(item.agreementsStepCompleted).toBeTrue();
+    expect(stepperService.goNext).toHaveBeenCalled();
+  });
+
+  it('does not count the booking complete while Agreements is outstanding', async () => {
+    const { component, item, cartService } = createFlow('equipment', false);
+    item.agreementsStepCompleted = false;
+
+    await component.onStepCompleted(true);
+
+    expect(cartService.updateCartItem).toHaveBeenCalledWith(
+      'item-1',
+      jasmine.objectContaining({ areAllStepsCompleted: false })
+    );
+  });
+
+  it('labels the back button on Agreements as a return to details', () => {
+    const { component } = createFlow('agreements', false);
+
+    expect(component.getBackButtonLabel()).toBe('Back to details');
+  });
+
+  it('labels the back button on Occupant details as a return to agreements', () => {
+    const { component } = createFlow('visitors-details', false);
+
+    expect(component.getBackButtonLabel()).toBe('Back to agreements');
   });
 });

@@ -6,9 +6,10 @@ import { NgdsFormsModule } from '@digitalspace/ngds-forms';
 import { AuthService } from '../services/auth.service';
 import { CartService, CartItem } from '../services/cart.service';
 import { BookingService } from '../services/booking.service';
-import { StepperService } from './services/stepper.service';
+import { STEP_COMPLETION_FLAGS, StepId, StepperService } from './services/stepper.service';
 import { ProgressIndicatorComponent } from './components/progress-indicator/progress-indicator.component';
 import { ConfirmDetailsStepComponent } from './components/steps/confirm-details-step/confirm-details-step.component';
+import { AgreementsStepComponent } from './components/steps/agreements-step/agreements-step.component';
 import { VisitorDetailsStepComponent } from './components/steps/visitor-details-step/visitor-details-step.component';
 import { EquipmentStepComponent } from './components/steps/equipment-step/equipment-step.component';
 import { PaymentStepComponent } from './components/steps/payment-step/payment-step.component';
@@ -26,6 +27,7 @@ import { getBookingCompletionDetails } from '../utils/reservation-form.utils';
     NgdsFormsModule,
     ProgressIndicatorComponent,
     ConfirmDetailsStepComponent,
+    AgreementsStepComponent,
     VisitorDetailsStepComponent,
     EquipmentStepComponent,
     PaymentStepComponent,
@@ -40,7 +42,7 @@ import { getBookingCompletionDetails } from '../utils/reservation-form.utils';
 export class ReservationFlowComponent implements OnInit, OnDestroy {
 
   cartItems: CartItem[] = [];
-  currentStep = 0;
+  currentStepId: StepId = 'confirm-details';
   private stepSub?: Subscription;
   public user: any = null;
   public form: UntypedFormGroup;
@@ -73,7 +75,8 @@ export class ReservationFlowComponent implements OnInit, OnDestroy {
 
   public titlesBackButtonMap = {
     'cart': 'cart',
-    'details': 'agreements',
+    'details': 'details',
+    'agreements': 'agreements',
     'occupant details': 'camping party',
     'equipment': 'equipment',
   };
@@ -93,8 +96,8 @@ export class ReservationFlowComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.stepperService.reset();
-    this.stepSub = this.stepperService.currentStep$.subscribe(() => {
-      this.currentStep = this.stepperService.currentStepIndex();
+    this.stepSub = this.stepperService.currentStep$.subscribe(step => {
+      this.currentStepId = step.id;
     });
     this.loadCartItems();
     this.initializeForCurrentItem();
@@ -110,10 +113,7 @@ export class ReservationFlowComponent implements OnInit, OnDestroy {
 
     // Reset completion status for all cart items when entering the flow
     this.cartItems.forEach(item => {
-      item.detailsStepCompleted = false;
-      item.visitorDetailsStepCompleted = false;
-      item.equipmentStepCompleted = false;
-      item.paymentStepCompleted = false;
+      Object.values(STEP_COMPLETION_FLAGS).forEach(flag => item[flag] = false);
       item.areAllStepsCompleted = false;
     });
   }
@@ -203,16 +203,12 @@ export class ReservationFlowComponent implements OnInit, OnDestroy {
 
     const item = this.cartItems[0];
 
-    // Check base steps (Details, Visitor Details, Equipment)
-    let allStepsCompleted = item.detailsStepCompleted &&
-                            item.visitorDetailsStepCompleted &&
-                            item.equipmentStepCompleted;
-
-    // If payment is enabled, also check payment step completion
+    // Payment counts only when money is due; with the flag on and a free booking the step is skipped.
+    const requiredSteps: StepId[] = ['confirm-details', 'agreements', 'visitors-details', 'equipment'];
     if (this.isPaymentRequired()) {
-      allStepsCompleted = allStepsCompleted && item.paymentStepCompleted;
+      requiredSteps.push('payment');
     }
-
+    const allStepsCompleted = requiredSteps.every(stepId => item[STEP_COMPLETION_FLAGS[stepId]]);
 
     this.cartService.updateCartItem(item.id, {
       ...item,
@@ -226,26 +222,11 @@ export class ReservationFlowComponent implements OnInit, OnDestroy {
     if (!completed) return;
     if (!this.cartItem) return;
 
-    const currentStep = this.stepperService.currentStepIndex();
-    switch (currentStep) {
-      case 0:
-        this.cartItem.detailsStepCompleted = true;
-        break;
-      case 1:
-        this.cartItem.visitorDetailsStepCompleted = true;
-        break;
-      case 2:
-        this.cartItem.equipmentStepCompleted = true;
-        break;
-      case 3:
-        this.cartItem.paymentStepCompleted = true;
-        break;
-      default:
-        return;
-    }
+    const currentStepId = this.stepperService.currentStepId();
+    this.cartItem[STEP_COMPLETION_FLAGS[currentStepId]] = true;
     this.checkAllStepsCompleted();
 
-    if (currentStep === 2) {
+    if (currentStepId === 'equipment') {
       if (this.isPaymentRequired()) {
         this.stepperService.goNext();
         this.changeDetectorRef.detectChanges();
@@ -257,7 +238,7 @@ export class ReservationFlowComponent implements OnInit, OnDestroy {
       return;
     }
 
-    if (currentStep === 3) {
+    if (currentStepId === 'payment') {
       const bookingId = this.currentBookingId || this.cartItem.bookingId;
       if (!bookingId) {
         console.error('Payment succeeded, but the booking ID is unavailable.');
@@ -384,10 +365,9 @@ export class ReservationFlowComponent implements OnInit, OnDestroy {
     }
   }
 
-  onStepValidated(isValid: boolean): void {
-    if (isValid) {
-      this.changeDetectorRef.detectChanges();
-    }
+  onStepValidated(): void {
+    // Refresh even when invalid: a step that starts invalid (Agreements) otherwise leaves the previous step on screen.
+    this.changeDetectorRef.detectChanges();
   }
 
   onPaymentProcessingChange(isProcessing: boolean): void {
@@ -460,7 +440,7 @@ export class ReservationFlowComponent implements OnInit, OnDestroy {
     // If the current step is the payment step, also check that payment
     // has not already been completed for this cart item.
     return this.cartService.items().length > 0 &&
-      !(this.stepperService.currentStepIndex() === 3 && this.cartItem?.paymentStepCompleted) &&
+      !(this.stepperService.currentStepId() === 'payment' && this.cartItem?.paymentStepCompleted) &&
       this.stepperService.getCurrentStep().isValid;
   }
 
@@ -473,32 +453,14 @@ export class ReservationFlowComponent implements OnInit, OnDestroy {
     if (!this.canProceed()) return;
     if (this.isSubmitting || this.isPaymentProcessing) return;
 
-    const currentStep = this.stepperService.currentStepIndex();
+    const currentStepId = this.stepperService.currentStepId();
 
-    // Step 0 just advances the stepper
-    if (currentStep === 0) {
-      if (this.cartItem) {
-        this.cartItem.detailsStepCompleted = true;
-      }
-      this.stepperService.goNext();
-      return;
-    }
-
-    // Step 1 (Visitor Details) - mark completed and advance
-    if (currentStep === 1) {
-      if (this.cartItem) {
-        this.cartItem.visitorDetailsStepCompleted = true;
-      }
-      this.stepperService.goNext();
-      return;
-    }
-
-    if (currentStep === 2) {
+    if (currentStepId === 'equipment') {
       void this.onStepCompleted(true);
       return;
     }
 
-    if (currentStep === 3) {
+    if (currentStepId === 'payment') {
       if (!this.paymentStepComponent) {
         console.error('Payment step is not available to submit.');
         alert('The payment form could not be submitted. Please refresh and try again.');
@@ -507,14 +469,17 @@ export class ReservationFlowComponent implements OnInit, OnDestroy {
       this.paymentStepComponent.onSubmit();
       return;
     }
+
+    if (this.cartItem) {
+      this.cartItem[STEP_COMPLETION_FLAGS[currentStepId]] = true;
+    }
+    this.stepperService.goNext();
   }
 
   getNextButtonLabel(): string {
-    const currentStep = this.stepperService.currentStepIndex();
+    const lastStepId: StepId = this.isPaymentRequired() ? 'payment' : 'equipment';
 
-    const lastStepIndex = this.isPaymentRequired() ? 3 : 2;
-
-    if (currentStep === lastStepIndex) {
+    if (this.stepperService.currentStepId() === lastStepId) {
       return this.isPaymentRequired() ? 'Finish and pay' : 'Finish';
     }
 
