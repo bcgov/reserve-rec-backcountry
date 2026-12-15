@@ -25,9 +25,10 @@
               <i class="fa-regular fa-circle-check text-success"></i>
             </div>
             <div class="d-flex flex-column align-items-start mb-2 flex-grow-1">
-              <strong class="mb-2">Thank you for booking with BC Parks!</strong>
-              <span class="small">Print or screenshot your day-use pass before you arrive at the park, as mobile internet connectivity
-                can be unreliable. You will need it to show to BC Parks staff when requested.</span>
+              <strong class="mb-2">Success! You're all set.</strong>
+              <span class="small">Please ensure you have your confirmation available to show BC Parks staff when required; print or
+                save/screenshot a copy of your confirmation email to your phone as proof of your booking, as Wi-Fi connectivity is not
+                always reliable within the park.</span>
             </div>
           </div>
         </div>
@@ -48,8 +49,13 @@
                     </button>
                   </li>
                   <li>
-                    <button type="button" class="dropdown-item px-4 p-3 text-primary" (click)="viewBooking()">
+                    <button type="button" class="dropdown-item px-4 p-3 border-bottom border-info text-primary" (click)="viewBooking()">
                       View this booking
+                    </button>
+                  </li>
+                  <li>
+                    <button type="button" class="dropdown-item px-4 p-3 text-primary" (click)="viewMyBookings()">
+                      View my bookings
                     </button>
                   </li>
                 </ul>
@@ -59,7 +65,7 @@
         </div>
 
         <!-- Booking Card -->
-        <app-cart-item [item]="booking" [removeBool]="false" (removeItem)="removeItem($event)"></app-cart-item>
+        <app-cart-item [item]="booking" [removeBool]="false" [showNoRefundsWarning]="true" (removeItem)="removeItem($event)"></app-cart-item>
 
         <div class="card card-qr-code border-1 rounded my-4">
           <div class="card-body">

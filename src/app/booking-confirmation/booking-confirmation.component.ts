@@ -104,12 +104,7 @@ export class BookingConfirmationComponent implements OnInit {
         firstName: booking.namedOccupant.firstName,
         lastName: booking.namedOccupant.lastName,
       },
-      occupants: {
-        totalAdult: booking.quantity,
-        totalSenior: 0,
-        totalYouth: 0,
-        totalChild: 0,
-      },
+      occupants: this.getOccupants(booking),
       checkInAnchor: booking.reservationContext.checkInTime,
       checkOutAnchor: booking.reservationContext.checkOutTime,
       bookingId: booking.bookingId,
@@ -125,6 +120,19 @@ export class BookingConfirmationComponent implements OnInit {
         }
       ]
     }
+  }
+
+  private getOccupants(booking: any) {
+    const party = booking.partyInformation || booking.partyContext;
+    if (!party) {
+      return { totalAdult: booking.quantity, totalSenior: 0, totalYouth: 0, totalChild: 0 };
+    }
+    return {
+      totalAdult: party.adult || 0,
+      totalSenior: party.senior || 0,
+      totalYouth: party.youth || 0,
+      totalChild: party.child || 0,
+    };
   }
 
   getBookingNumber(): string {
