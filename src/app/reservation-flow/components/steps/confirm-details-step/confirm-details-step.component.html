@@ -2,22 +2,24 @@
   <div class="row justify-content-center">
     <div class="col-12 col-lg-10 px-0">
 
-      <!-- Info Alert -->
-      <div class="alert alert-info mb-4 border border-1 border-primary px-4 py-3" role="alert">
+      <div class="alert alert-info mb-4 border border-1 border-primary px-4 py-3" role="note">
         <div class="d-flex">
           <div class="me-2 flex-shrink-0">
-            <i class="text-primary fa-regular fa-circle-info"></i>
+            <i class="text-primary fa-regular fa-circle-info" aria-hidden="true"></i>
           </div>
-          <div>
+          <div class="text-dark">
             <div class="mb-1">
-              <strong class="text-dark">Passes cannot be transferred or changed.</strong>
+              <strong>Backcountry campsites are chosen on a first-come, first-served basis.</strong>
             </div>
-            <div class="text-dark small">Please review your booking details below carefully.</div>
+            <ul class="small mb-0">
+              <li>A Backcountry permit allows for overnight camping in backcountry areas.</li>
+              <li>Campsites are chosen on a first-come, first-served basis. This permit does not guarantee a campsite in a specific area will be available.</li>
+            </ul>
           </div>
         </div>
       </div>
 
-      <app-cart-item [item]="cartItem"></app-cart-item>
+      <app-cart-item [item]="cartItem" [showNoRefundsWarning]="true"></app-cart-item>
 
       <!-- Acknowledgement Checkbox -->
       <div class="mt-4 mb-4 p-3 border border-1 rounded-1 border-medium-grey bg-light-blue-nav">

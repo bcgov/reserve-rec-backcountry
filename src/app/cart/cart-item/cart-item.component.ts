@@ -17,6 +17,7 @@ import { BookingUtils } from '../../utils/booking-utils';
 export class CartItemComponent implements OnInit {
   @Input() item!: CartItem;
   @Input() removeBool: boolean;
+  @Input() showNoRefundsWarning = false;
   @Output() removeItem = new EventEmitter<string>();
 
   private modalService = inject(BsModalService)
@@ -35,23 +36,9 @@ export class CartItemComponent implements OnInit {
     }
   }
 
-  getActivityDisplayName(): string {
-    const activityType = this.item?.activityType;
-    return Constants.activityTypes[activityType]?.display || this.item?.productName || 'Activity';
-  }
-
-  isAMPass(): boolean {
-    return BookingUtils.isAMPass(this.item);
-  }
-
-  getTotalOccupants(occupants: any) {
-    return occupants.totalAdult + occupants.totalSenior +
-      occupants.totalYouth + occupants.totalChild;
-  }
-
-  getTotalPasses() {
-    const occupants = this.item?.occupants || { totalAdult: 0, totalSenior: 0, totalYouth: 0, totalChild: 0 };
-    return this.getTotalOccupants(occupants);
+  getPartySize(): number {
+    const { totalAdult = 0, totalSenior = 0, totalYouth = 0, totalChild = 0 } = this.item?.occupants || {};
+    return totalAdult + totalSenior + totalYouth + totalChild;
   }
 
   getDisplayDate(timestamp) {
