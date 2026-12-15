@@ -92,4 +92,58 @@ describe('CartItemComponent', () => {
     expect(component.getDisplayDate(millis)).toBe('Wednesday, July 15, 2026');
     expect(component.getDisplayTime(undefined)).toBe('N/A');
   });
+
+  describe('backcountry details', () => {
+    async function render(overrides: Partial<CartItem>, showNoRefundsWarning = false): Promise<HTMLElement> {
+      await TestBed.configureTestingModule({
+        imports: [CartItemComponent],
+        providers: [
+          { provide: FeatureFlagService, useValue: { isEnabled: () => false } },
+          { provide: CartService, useValue: {} },
+          { provide: BsModalService, useValue: {} }
+        ]
+      }).compileComponents();
+      const fixture = TestBed.createComponent(CartItemComponent);
+      fixture.componentInstance.item = {
+        id: 'item-1',
+        geozoneName: 'Chilliwack Lake',
+        startDate: '2026-07-31',
+        endDate: '2026-08-04',
+        // 1 pm on July 31 and 12 pm on August 4, Pacific.
+        checkInAnchor: Date.UTC(2026, 6, 31, 20),
+        checkOutAnchor: Date.UTC(2026, 7, 4, 19),
+        occupants: { totalAdult: 2, totalSenior: 1, totalYouth: 1, totalChild: 0 },
+        namedOccupant: { firstName: '', lastName: '' },
+        ...overrides
+      } as CartItem;
+      fixture.componentInstance.showNoRefundsWarning = showNoRefundsWarning;
+      fixture.detectChanges();
+      return fixture.nativeElement;
+    }
+
+    it('shows both times, party size, nights and the campsite rule', async () => {
+      const text = (await render({})).innerText.replace(/\s+/g, ' ');
+
+      expect(text).toContain('Backcountry permit');
+      expect(text).toContain('Friday, July 31, 2026 1 pm');
+      expect(text).toContain('Tuesday, August 4, 2026 12 pm');
+      expect(text).toContain('Party Size 4');
+      expect(text).toContain('Nights 4');
+      expect(text).toContain('First come, first served');
+      expect(text).not.toContain('No changes, cancellations, or refunds.');
+      expect(text).not.toContain('Entry point');
+      expect(text).not.toContain('Exit point');
+    });
+
+    it('shows named entry and exit points and the no-refunds warning when asked', async () => {
+      const text = (await render({
+        entryPoint: { pk: 'facility::1', sk: 'accessPoint::1', displayName: 'Lindsay Lake Trail' },
+        exitPoint: { pk: 'facility::1', sk: 'accessPoint::2', displayName: 'Mount Seymour Trail' }
+      }, true)).innerText.replace(/\s+/g, ' ');
+
+      expect(text).toContain('Entry point Lindsay Lake Trail');
+      expect(text).toContain('Exit point Mount Seymour Trail');
+      expect(text).toContain('No changes, cancellations, or refunds.');
+    });
+  });
 });

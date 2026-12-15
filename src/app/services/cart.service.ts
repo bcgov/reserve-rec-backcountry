@@ -4,6 +4,12 @@ import { BookingService, HoldLimits } from './booking.service';
 import { BookingUtils } from '../utils/booking-utils';
 import { DateTime } from 'luxon';
 
+export interface AccessPointRef {
+  pk: string;
+  sk: string;
+  displayName?: string;
+}
+
 export interface CartItem {
   id: string;
   geozoneName: string;
@@ -42,8 +48,8 @@ export interface CartItem {
   equipmentStepCompleted: boolean;
   paymentStepCompleted: boolean;
   areAllStepsCompleted: boolean;
-  entryPoint?: { pk: string; sk: string };
-  exitPoint?: { pk: string; sk: string };
+  entryPoint?: AccessPointRef;
+  exitPoint?: AccessPointRef;
   checkInAnchor?: string | number;
   checkOutAnchor?: string | number;
   waitingRoomActive?: boolean;
