@@ -24,7 +24,7 @@ module.exports = function (config) {
       suppressAll: true // removes the duplicated traces
     },
     coverageReporter: {
-      dir: require('path').join(__dirname, './coverage/reserve-rec-public'),
+      dir: require('path').join(__dirname, './coverage/reserve-rec-backcountry'),
       subdir: '.',
       reporters: [
         { type: 'html' },

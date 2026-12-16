@@ -1,4 +1,4 @@
-# ReserveRecPublic
+# ReserveRecBackcountry
 
 This project was generated with [Angular CLI](https://github.com/angular/angular-cli) version 18.0.3.
 
@@ -36,8 +36,8 @@ Sandbox environments allow developers to deploy isolated personal environments f
 # 1. Setup - copies config from dev
 ./scripts/sandbox-setup.sh <your-name>
 
-# 2. Deploy
-SANDBOX_NAME=<your-name> yarn sandbox:deploy
+# 2. Deploy the dist bucket, build and publish
+./scripts/sandbox-publish.sh <your-name>
 
 # 3. Teardown when done
 ./scripts/sandbox-teardown.sh <your-name>
@@ -45,13 +45,12 @@ SANDBOX_NAME=<your-name> yarn sandbox:deploy
 
 ### Full Stack Deployment
 
-For a complete sandbox environment, you must also deploy `reserve-rec-api` and `reserve-rec-admin`. See the [reserve-rec-api README](https://github.com/bcgov/reserve-rec-api#-sandbox-environments) for full instructions.
+For a complete sandbox environment, you must also deploy `reserve-rec-api`, `reserve-rec-admin`, and a `reserve-rec-public` front door that mounts this sandbox's bucket at `/backcountry`. See the [reserve-rec-api README](https://github.com/bcgov/reserve-rec-api#-sandbox-environments) for full instructions.
 
 ### Available Scripts
 
 | Script | Description |
 |--------|-------------|
-| `./scripts/sandbox-setup.sh <name> [base-env]` | Copy SSM configs and secrets from base environment |
-| `./scripts/sandbox-teardown.sh <name>` | Destroy CDK stacks and cleanup resources |
-| `yarn sandbox:deploy` | CDK deploy with SANDBOX_NAME env var |
-| `yarn sandbox:destroy` | CDK destroy with SANDBOX_NAME env var |
+| `./scripts/sandbox-setup.sh <name> [base-env]` | Copy the distributionStack SSM config from the base environment |
+| `./scripts/sandbox-publish.sh <name>` | Deploy the dist bucket, build, and publish to its `/backcountry` prefix |
+| `./scripts/sandbox-teardown.sh <name>` | Destroy CDK stacks and delete the sandbox's SSM parameters |

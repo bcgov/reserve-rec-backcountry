@@ -15,7 +15,7 @@ import { filter } from 'rxjs/operators';
     styleUrl: './app.component.scss'
 })
 export class AppComponent {
-  title = 'reserve-rec-public';
+  title = 'reserve-rec-backcountry';
   hideFooter = false;
 
   constructor(private router: Router, cartExpiryService: CartExpiryService) {

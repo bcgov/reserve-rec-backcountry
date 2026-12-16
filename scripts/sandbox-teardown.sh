@@ -1,12 +1,12 @@
 #!/bin/bash
 set -e
 
-# Sandbox Teardown Script for reserve-rec-public
+# Sandbox Teardown Script for reserve-rec-backcountry
 
 SANDBOX_NAME="${1:?Usage: ./sandbox-teardown.sh <sandbox-name> [base-env]}"
 BASE_ENV="${2:-dev}"
 DEPLOYMENT_NAME="${SANDBOX_NAME}"
-APP_NAME="reserveRecPublic"
+APP_NAME="reserveRecBackcountry"
 REGION="ca-central-1"
 
 echo "========================================="
@@ -42,26 +42,6 @@ if [ -n "${PARAMS}" ]; then
   echo "  ✓ SSM parameters deleted"
 else
   echo "  No SSM parameters found"
-fi
-
-echo ""
-echo "Step 3: Deleting Secrets Manager secrets..."
-echo "---------------------------------------------"
-SECRETS=$(aws secretsmanager list-secrets --region ${REGION} \
-  --filter Key=name,Values="/${APP_NAME}/${DEPLOYMENT_NAME}" \
-  --query 'SecretList[].Name' --output text 2>/dev/null || echo "")
-
-if [ -n "${SECRETS}" ]; then
-  echo "${SECRETS}" | tr '\t' '\n' | while read secret; do
-    if [ -n "$secret" ]; then
-      echo "  Deleting: $secret"
-      aws secretsmanager delete-secret --region ${REGION} \
-        --secret-id "$secret" --force-delete-without-recovery 2>/dev/null || true
-    fi
-  done
-  echo "  ✓ Secrets deleted"
-else
-  echo "  No secrets found"
 fi
 
 echo ""
