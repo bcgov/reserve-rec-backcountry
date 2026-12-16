@@ -186,6 +186,30 @@ describe('AuthService', () => {
     expect(check).toHaveBeenCalledTimes(2);
   });
 
+  it('redirects sign-in back to the app base, not the shared day-use URI', async () => {
+    const existing = document.querySelector('base');
+    const base = existing || document.head.appendChild(document.createElement('base'));
+    const previousHref = base.getAttribute('href');
+    base.setAttribute('href', '/backcountry/');
+    const config = TestBed.inject(ConfigService).config;
+    Object.assign(config, { ENVIRONMENT: 'dev', COGNITO_REDIRECT_URI: 'https://dev-reserve.bcparks.ca/dayuse' });
+    const configure = spyOn(Amplify, 'configure');
+    spyOn(service, 'checkIfSignedIn').and.resolveTo();
+    try {
+      await service.init();
+    } finally {
+      if (existing) {
+        base.setAttribute('href', previousHref);
+      } else {
+        base.remove();
+      }
+    }
+
+    const oauth = (configure.calls.mostRecent().args[0] as any).Auth.Cognito.loginWith.oauth;
+    expect(oauth.redirectSignIn).toEqual([`${location.origin}/backcountry`]);
+    expect(oauth.redirectSignOut).toEqual([`${location.origin}/backcountry`]);
+  });
+
   it('should log out when the session has no tokens left', async () => {
     const logout = spyOn(service, 'logout').and.resolveTo();
     const navigate = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);

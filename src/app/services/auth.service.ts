@@ -46,7 +46,8 @@ export class AuthService {
     if (this.configService.config.ENVIRONMENT === 'local' || !this.configService.config['COGNITO_REDIRECT_URI']) {
       this.redirectValues = 'http://localhost:4300';
     } else {
-      this.redirectValues = this.configService.config['COGNITO_REDIRECT_URI'];
+      // The configured URI is shared with day use (.../dayuse); return to this app's own base.
+      this.redirectValues = new URL('.', document.baseURI).href.replace(/\/$/, '');
     }
     Amplify.configure({
       Auth: {

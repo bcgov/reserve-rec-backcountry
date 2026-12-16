@@ -1,15 +1,11 @@
 const cdk = require('aws-cdk-lib');
 const { logger } = require('../lib/helpers/utils.js');
 const { createDistributionStack } = require('../lib/distribution-stack/distribution-stack.js');
-const { createWaitingRoomEdgeStack } = require('../lib/waiting-room-edge-stack/waiting-room-edge-stack.js');
-const { createFrontDoorStack } = require('../lib/front-door-stack/front-door-stack.js');
-const { createWafFeedStack } = require('../lib/waf-feed-stack/waf-feed-stack.js');
-const { createWafAutoblockStack } = require('../lib/waf-autoblock-stack/waf-autoblock-stack.js');
 
 class CDKProject {
   constructor() {
     this.app = new cdk.App();
-    this.appName = 'ReserveRecPublic';
+    this.appName = 'ReserveRecBackcountry';
     this.context = this.getContext();
     this.stacks = {};
     this.roles = {};
@@ -182,51 +178,7 @@ class CDKProject {
   }
 
   async createStacks() {
-
-    // Edge stack (us-east-1): WAF WebACL for CloudFront.
-    // Must be created before distributionStack so the WAF ARN is in ca-central-1 SSM when
-    // the distribution stack resolves it at deploy time.
-    // Skipped when DEPLOY_EDGE_STACK=false (e.g. prod — us-east-1 CloudFormation blocked by SCP).
-    let edgeStack = null;
-    if (this.context?.DEPLOY_EDGE_STACK !== 'false') {
-      edgeStack = await this.addStack('waitingRoomEdgeStack', createWaitingRoomEdgeStack);
-
-      // Bind edge stack reference on scope so DistributionStack can access it (e.g. for future
-      // direct construct references with crossRegionReferences). The WAF ARN is passed via SSM.
-      if (edgeStack) {
-        this.waitingRoomEdgeStack = edgeStack;
-      }
-    }
-
-    const distributionStack = await this.addStack('distributionStack', createDistributionStack);
-
-    if (distributionStack && edgeStack) {
-      distributionStack.addDependency(edgeStack);
-    }
-
-    // Front door: the shared multi-product entry point (reserve.bcparks.ca shape).
-    // Opt-in per environment (DEPLOY_FRONT_DOOR=true) while it rolls out dev → test → prod.
-    // Depends on distributionStack for the dist-bucket-name SSM export it consumes.
-    if (this.context?.DEPLOY_FRONT_DOOR === 'true') {
-      const frontDoorStack = await this.addStack('frontDoorStack', createFrontDoorStack);
-      if (frontDoorStack && distributionStack) {
-        frontDoorStack.addDependency(distributionStack);
-      }
-    }
-
-    // Weekly refresh of the front-door WAF's datacenter IPSets. Independent of
-    // the front door itself — the sets exist whether or not a distribution is
-    // attached, and go stale either way. Opt-in per environment.
-    if (this.context?.DEPLOY_WAF_FEED === 'true') {
-      await this.addStack('wafFeedStack', createWafFeedStack);
-    }
-
-    // Producer for edge-autoblock. The rule reading that set has been enforcing
-    // an empty set; this is what puts anything in it. Ships in shadow mode.
-    if (this.context?.DEPLOY_WAF_AUTOBLOCK === 'true') {
-      await this.addStack('wafAutoblockStack', createWafAutoblockStack);
-    }
-
+    await this.addStack('distributionStack', createDistributionStack);
   }
 
   async addStack(stackKey, stackCreateFn) {

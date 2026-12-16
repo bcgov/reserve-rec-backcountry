@@ -1,9 +1,8 @@
 {
-  "name": "reserve-rec-public",
+  "name": "reserve-rec-backcountry",
   "version": "0.0.0",
   "scripts": {
     "cdk": "cdk",
-    "test": "jest",
     "build": "ng build",
     "start": "ng serve --port 4300",
     "lint": "ng lint",

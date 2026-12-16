@@ -3,7 +3,7 @@
   "version": 1,
   "newProjectRoot": "projects",
   "projects": {
-    "reserve-rec-public": {
+    "reserve-rec-backcountry": {
       "projectType": "application",
       "schematics": {
         "@schematics/angular:component": {
@@ -22,7 +22,7 @@
               "qrcode",
               "guid-typescript"
             ],
-            "outputPath": "dist/reserve-rec-public",
+            "outputPath": "dist/reserve-rec-backcountry",
             "index": "src/index.html",
             "browser": "src/main.ts",
             "polyfills": [
@@ -100,10 +100,10 @@
           },
           "configurations": {
             "production": {
-              "buildTarget": "reserve-rec-public:build:production"
+              "buildTarget": "reserve-rec-backcountry:build:production"
             },
             "development": {
-              "buildTarget": "reserve-rec-public:build:development"
+              "buildTarget": "reserve-rec-backcountry:build:development"
             }
           },
           "defaultConfiguration": "development"

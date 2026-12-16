@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 set -e
 
-# sandbox-publish.sh for reserve-rec-public
-# Complete deployment workflow: wire -> deploy infrastructure -> build -> upload -> invalidate cache
+# sandbox-publish.sh for reserve-rec-backcountry
+# Deploys the sandbox dist bucket, builds the SPA and publishes it to the bucket's /backcountry
+# prefix. A reserve-rec-public sandbox front door serves it once it reads
+# /reserveRecBackcountry/<sandbox>/distributionStack/distBucketName.
 #
 # Usage: SANDBOX_NAME=<name> ./scripts/sandbox-publish.sh
 #    or: ./scripts/sandbox-publish.sh <sandbox-name>
@@ -10,7 +12,6 @@ set -e
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_DIR="$(dirname "$SCRIPT_DIR")"
 
-# Get sandbox name from argument or environment variable
 SANDBOX_NAME="${1:-$SANDBOX_NAME}"
 if [ -z "${SANDBOX_NAME}" ]; then
   echo "ERROR: SANDBOX_NAME is required"
@@ -20,141 +21,27 @@ if [ -z "${SANDBOX_NAME}" ]; then
   exit 1
 fi
 
-BASE_ENV="${2:-dev}"
-DEPLOYMENT_NAME="${SANDBOX_NAME}"
 REGION="${AWS_REGION:-ca-central-1}"
-APP_NAME="reserve-rec-public"
-
-echo ""
-echo "╔═══════════════════════════════════════════════════════════════╗"
-echo "║           SANDBOX PUBLISH - ${APP_NAME}                 ║"
-echo "╠═══════════════════════════════════════════════════════════════╣"
-echo "║  Sandbox:    ${DEPLOYMENT_NAME}"
-echo "║  Region:     ${REGION}"
-echo "╚═══════════════════════════════════════════════════════════════╝"
-echo ""
 
 cd "$PROJECT_DIR"
 
-# ============================================================================
-# STEP 1: Wire to sandbox API
-# ============================================================================
-echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-echo "STEP 1/5: Wiring to sandbox API..."
-echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-bash ./scripts/sandbox-wire.sh "${SANDBOX_NAME}" "${BASE_ENV}"
+echo "STEP 1/3: Deploying the dist bucket stack..."
+AWS_REGION="${REGION}" npx cdk deploy -c @context=dev -c sandboxName="${SANDBOX_NAME}" ReserveRecBackcountry-"${SANDBOX_NAME^}"-DistributionStack --exclusively --require-approval never
 echo ""
 
-# ============================================================================
-# STEP 2: Deploy CDK infrastructure
-# ============================================================================
-echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-echo "STEP 2/5: Deploying CDK infrastructure..."
-echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-# Deploy only the DistributionStack (ca-central-1).
-# WaitingRoomEdgeStack (us-east-1) is skipped because CDK bootstrap in us-east-1 is
-# blocked by an org SCP in the BCGov LZA environment. The edge stack only creates a
-# WAF WebACL and is deployed separately when WAF is enabled.
-AWS_REGION="${REGION}" npx cdk deploy -c @context=dev -c sandboxName="${SANDBOX_NAME}" ReserveRecPublic-"${SANDBOX_NAME^}"-DistributionStack --exclusively --require-approval never
-echo ""
-
-# ============================================================================
-# STEP 3: Build Angular application
-# ============================================================================
-echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-echo "STEP 3/5: Building Angular application..."
-echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-
-# Generate env.js from template with configEndpoint = true
-# This makes the app fetch config from the API instead of using hardcoded localhost values
-echo "  Generating env.js from template..."
+echo "STEP 2/3: Building Angular application..."
+# configEndpoint = true makes the app fetch config from the API instead of hardcoded localhost values
 GH_HASH="${GH_HASH:-sandbox-$(date +%Y%m%d%H%M%S)}"
 sed 's@localConfigEndpoint@'true'@g' src/env.js.template | sed 's@localGHHash@'"$GH_HASH"'@g' > src/env.js
-echo "  Generated env.js with configEndpoint=true, GH_HASH=${GH_HASH}"
-
 yarn build
 echo ""
 
-# ============================================================================
-# STEP 4: Upload to S3
-# ============================================================================
-echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-echo "STEP 4/5: Uploading to S3..."
-echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-
-# Construct bucket name (CDK uses lowercase stack name)
-BUCKET_NAME="reserverecpublic-${SANDBOX_NAME}-distributionstack-distbucket"
-S3_PATH="s3://${BUCKET_NAME}/latest/${APP_NAME}/browser"
-
-echo "  Bucket: ${BUCKET_NAME}"
-echo "  Path:   ${S3_PATH}"
-echo ""
-
-# Check if dist folder exists
-if [ ! -d "dist/${APP_NAME}/browser" ]; then
-  echo "ERROR: Build output not found at dist/${APP_NAME}/browser"
-  echo "The build may have failed or output to a different location."
-  exit 1
-fi
-
-# Sync to S3
-aws s3 sync "dist/${APP_NAME}/browser" "${S3_PATH}" \
+echo "STEP 3/3: Publishing to S3..."
+BUCKET_NAME=$(aws ssm get-parameter \
   --region "${REGION}" \
-  --delete
-
-echo "  Upload complete!"
-echo ""
-
-# ============================================================================
-# STEP 5: Invalidate CloudFront cache
-# ============================================================================
-echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-echo "STEP 5/5: Invalidating CloudFront cache..."
-echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-
-# Get distribution ID from SSM
-DISTRIBUTION_ID=$(aws ssm get-parameter \
-  --region "${REGION}" \
-  --name "/reserveRecPublic/${DEPLOYMENT_NAME}/distributionStack/distributionId" \
-  --query 'Parameter.Value' --output text 2>/dev/null || echo "")
-
-if [ -z "${DISTRIBUTION_ID}" ]; then
-  echo "WARNING: Could not find CloudFront distribution ID in SSM"
-  echo "Skipping cache invalidation. You may need to invalidate manually."
-else
-  echo "  Distribution ID: ${DISTRIBUTION_ID}"
-  
-  # Create invalidation
-  INVALIDATION_ID=$(aws cloudfront create-invalidation \
-    --distribution-id "${DISTRIBUTION_ID}" \
-    --paths "/*" \
-    --query 'Invalidation.Id' --output text)
-  
-  echo "  Invalidation ID: ${INVALIDATION_ID}"
-  echo "  Waiting for invalidation to complete..."
-  
-  # Wait for invalidation to complete
-  aws cloudfront wait invalidation-completed \
-    --distribution-id "${DISTRIBUTION_ID}" \
-    --id "${INVALIDATION_ID}"
-  
-  echo "  Cache invalidation complete!"
-fi
+  --name "/reserveRecBackcountry/${SANDBOX_NAME}/distributionStack/distBucketName" \
+  --query 'Parameter.Value' --output text)
+AWS_REGION="${REGION}" ./scripts/publish-backcountry.sh "${BUCKET_NAME}"
 
 echo ""
-
-# ============================================================================
-# DONE
-# ============================================================================
-# Get the CloudFront domain
-CLOUDFRONT_DOMAIN=$(aws ssm get-parameter \
-  --region "${REGION}" \
-  --name "/reserveRecPublic/${DEPLOYMENT_NAME}/distributionStack/distributionDomainName" \
-  --query 'Parameter.Value' --output text 2>/dev/null || echo "unknown")
-
-echo "╔═══════════════════════════════════════════════════════════════╗"
-echo "║                    PUBLISH COMPLETE!                          ║"
-echo "╠═══════════════════════════════════════════════════════════════╣"
-echo "║  Public URL: https://${CLOUDFRONT_DOMAIN}"
-echo "╚═══════════════════════════════════════════════════════════════╝"
-echo ""
+echo "Published to s3://${BUCKET_NAME}/backcountry"
