@@ -5,13 +5,15 @@ import { WaitingRoomGuard } from './waiting-room.guard';
 import { AuthService } from '../services/auth.service';
 import { ApiService } from '../services/api.service';
 import { CartService } from '../services/cart.service';
-import { ADMISSION_STORAGE_KEY } from '../services/waiting-room.service';
+import { LoadingService } from '../services/loading.service';
+import { ADMISSION_STORAGE_KEY, MODE2_FACILITY_KEY, WaitingRoomService } from '../services/waiting-room.service';
 
 describe('WaitingRoomGuard', () => {
   let guard: WaitingRoomGuard;
   let authServiceSpy: jasmine.SpyObj<AuthService>;
   let routerSpy: jasmine.SpyObj<Router>;
   let cartServiceSpy: { items: jasmine.Spy };
+  let loadingServiceSpy: jasmine.SpyObj<LoadingService>;
   let redirectSpy: jasmine.Spy;
 
   const route = {} as ActivatedRouteSnapshot;
@@ -35,6 +37,7 @@ describe('WaitingRoomGuard', () => {
     authServiceSpy.getCurrentUser.and.returnValue({ username: 'test-user' });
     routerSpy = jasmine.createSpyObj('Router', ['navigate']);
     cartServiceSpy = { items: jasmine.createSpy('items').and.returnValue([queuedItem]) };
+    loadingServiceSpy = jasmine.createSpyObj('LoadingService', ['addToFetchList', 'removeFromFetchList']);
 
     for (const key of [ADMISSION_STORAGE_KEY, 'wr_admission', 'wr_bypass_guard', 'returnUrl']) {
       sessionStorage.removeItem(key);
@@ -47,6 +50,7 @@ describe('WaitingRoomGuard', () => {
         { provide: ApiService, useValue: {} },
         { provide: Router, useValue: routerSpy },
         { provide: CartService, useValue: cartServiceSpy },
+        { provide: LoadingService, useValue: loadingServiceSpy },
       ],
     });
 
@@ -105,5 +109,58 @@ describe('WaitingRoomGuard', () => {
     expect(sessionStorage.getItem('returnUrl')).toBe('/checkout');
     expect(routerSpy.navigate).toHaveBeenCalledWith(['/login'], { queryParams: { reason: 'waiting-room' }, state: { keepReturnUrl: true } });
     expect(redirectSpy).not.toHaveBeenCalled();
+    expect(loadingServiceSpy.addToFetchList).not.toHaveBeenCalled();
+  });
+
+  it('keeps the loading overlay up through the waiting-room redirect', () => {
+    guard.canActivate(route, state);
+
+    expect(loadingServiceSpy.addToFetchList).toHaveBeenCalledWith('waitingRoomRedirect');
+    expect(loadingServiceSpy.removeFromFetchList).not.toHaveBeenCalled();
+  });
+
+  it('clears the overlay when the page comes back from the back-forward cache', () => {
+    guard.canActivate(route, state);
+    window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+
+    expect(loadingServiceSpy.removeFromFetchList).toHaveBeenCalledWith('waitingRoomRedirect');
+  });
+
+  describe('with backcountry Mode 2 on', () => {
+    const page = { url: '/facility/bcparks_1/backcountryCamp/7' } as RouterStateSnapshot;
+
+    beforeEach(() => {
+      TestBed.inject(WaitingRoomService).mode2Active.set(true);
+      cartServiceSpy.items.and.returnValue([]);
+    });
+
+    it('passes with a backcountry Mode 2 admission', () => {
+      storeAdmission(ADMISSION_STORAGE_KEY, MODE2_FACILITY_KEY, '');
+
+      expect(guard.canActivate(route, page)).toBeTrue();
+      expect(redirectSpy).not.toHaveBeenCalled();
+    });
+
+    it('sends a day-use Mode 2 admission to backcountry\'s own queue', () => {
+      storeAdmission('wr_admission', 'MODE2#global#1', '');
+      storeAdmission(ADMISSION_STORAGE_KEY, 'MODE2#global#1', '');
+
+      expect(guard.canActivate(route, page)).toBeFalse();
+
+      const url = new URL(redirectSpy.calls.mostRecent().args[0]);
+      expect(url.searchParams.get('collectionId')).toBe('MODE2');
+      expect(url.searchParams.get('activityType')).toBe('backcountry');
+      expect(url.searchParams.get('activityId')).toBe('1');
+      expect(url.searchParams.get('returnUrl')).toBe(page.url);
+      expect(loadingServiceSpy.addToFetchList).toHaveBeenCalledWith('waitingRoomRedirect');
+    });
+
+    it('sends a signed-out user to login first', () => {
+      authServiceSpy.getCurrentUser.and.returnValue(null);
+
+      expect(guard.canActivate(route, page)).toBeFalse();
+      expect(sessionStorage.getItem('returnUrl')).toBe(page.url);
+      expect(redirectSpy).not.toHaveBeenCalled();
+    });
   });
 });
