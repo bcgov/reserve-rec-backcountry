@@ -1,6 +1,9 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable } from '@angular/core';
 import { lastValueFrom } from 'rxjs';
 import { ApiService } from './api.service';
+
+// Backcountry's own key, so a day-use admission in the same tab never counts here.
+export const ADMISSION_STORAGE_KEY = 'wr_admission_backcountry';
 
 export interface AdmissionContext {
   facilityKey: string;
@@ -11,29 +14,11 @@ export interface AdmissionContext {
 
 @Injectable({ providedIn: 'root' })
 export class WaitingRoomService {
-  private readonly STORAGE_KEY = 'wr_admission';
-
-  /** True when a Mode 2 (site-wide) queue is currently active. */
-  public mode2Active = signal<boolean>(false);
-
   constructor(private apiService: ApiService) {}
-
-  /** Called once at app startup to hydrate the mode2Active signal. */
-  async loadMode2Status(): Promise<void> {
-    try {
-      const res: any = await lastValueFrom(
-        this.apiService.get('waiting-room/mode2/status', {})
-      );
-      this.mode2Active.set(res?.data?.active === true);
-    } catch {
-      // Fail open — if the status check errors, don't block the whole app.
-      this.mode2Active.set(false);
-    }
-  }
 
   getAdmission(): AdmissionContext | null {
     try {
-      const stored = sessionStorage.getItem(this.STORAGE_KEY);
+      const stored = sessionStorage.getItem(ADMISSION_STORAGE_KEY);
       return stored ? JSON.parse(stored) : null;
     } catch {
       return null;
@@ -44,9 +29,6 @@ export class WaitingRoomService {
     const admission = this.getAdmission();
     if (!admission) return false;
     const now = Math.floor(Date.now() / 1000);
-    if (admission.facilityKey === 'MODE2#global#1') {
-      return admission.tokenExpiry > now;
-    }
     return (
       admission.facilityKey === facilityKey &&
       admission.dateKey === dateKey &&
@@ -55,7 +37,7 @@ export class WaitingRoomService {
   }
 
   clearAdmission(): void {
-    sessionStorage.removeItem(this.STORAGE_KEY);
+    sessionStorage.removeItem(ADMISSION_STORAGE_KEY);
   }
 
   async sendHeartbeat(): Promise<void> {
@@ -67,7 +49,7 @@ export class WaitingRoomService {
       if (newExpiry) {
         const admission = this.getAdmission();
         if (admission) {
-          sessionStorage.setItem(this.STORAGE_KEY, JSON.stringify({ ...admission, tokenExpiry: newExpiry }));
+          sessionStorage.setItem(ADMISSION_STORAGE_KEY, JSON.stringify({ ...admission, tokenExpiry: newExpiry }));
         }
       }
     } catch (err) {

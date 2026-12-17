@@ -568,16 +568,6 @@ export class FacilityDetailsComponent implements OnInit, AfterViewInit, OnDestro
   async submit(): Promise<void> {
     if (this.holdRetryAt) return;
 
-    // Gate the booking action when Mode 2 is active and user lacks admission
-    if (this.waitingRoomService.mode2Active() &&
-        !this.waitingRoomService.hasValidAdmission('MODE2#global#1', '')) {
-      const today = new Date().toISOString().slice(0, 10);
-      window.location.href = this.waitingRoomService.buildWaitingRoomUrl(
-        'MODE2', 'global', '1', today, this.buildReturnUrlWithSelections()
-      );
-      return;
-    }
-
     const date = this.selectedDateStr || this.form.get('selectedDate').value;
 
     // Check Mode 1 (facility-specific) waiting room — status cached when date was selected

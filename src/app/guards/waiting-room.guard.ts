@@ -4,8 +4,6 @@ import { AuthService } from '../services/auth.service';
 import { CartService } from '../services/cart.service';
 import { WaitingRoomService } from '../services/waiting-room.service';
 
-const MODE2_FACILITY_KEY = 'MODE2#global#1';
-
 @Injectable({ providedIn: 'root' })
 export class WaitingRoomGuard implements CanActivate {
   constructor(
@@ -16,29 +14,6 @@ export class WaitingRoomGuard implements CanActivate {
   ) {}
 
   canActivate(_route: ActivatedRouteSnapshot, state: RouterStateSnapshot): boolean {
-    // --- Mode 2 (site-wide gate) ---
-    if (this.waitingRoomService.mode2Active()) {
-      if (this.waitingRoomService.hasValidAdmission(MODE2_FACILITY_KEY, '')) {
-        return true;
-      }
-      if (sessionStorage.getItem('wr_bypass_guard') === '1') {
-        sessionStorage.removeItem('wr_bypass_guard');
-        return true;
-      }
-      // The waiting room requires a signed-in user. Send unauthenticated users to
-      // login (with a reason) instead of silently bouncing them off the standalone
-      // waiting room page back to the landing page.
-      if (!this.isAuthenticatedOrRedirected(state)) {
-        return false;
-      }
-      const today = new Date().toISOString().slice(0, 10);
-      this.redirectTo(this.waitingRoomService.buildWaitingRoomUrl(
-        'MODE2', 'global', '1', today, state.url
-      ));
-      return false;
-    }
-
-    // --- Mode 1 (per-facility gate) ---
     const items = this.cartService.items();
     const waitingRoomItem = items.find(item => item.waitingRoomActive);
 
