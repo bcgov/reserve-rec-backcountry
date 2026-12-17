@@ -21,7 +21,6 @@
   let isQueueClosed = false;   // suppresses reconnect after server pushes 'queueClosed'
   let waitEnded = false;       // sign-in expired: no reconnects, no leave warning
   let joinParams = null;
-  let isMode2 = false;         // true when handling full-site Mode 2 queue
 
   const MAX_RECONNECT_DELAY_MS = 30000;
   const MAX_JOIN_RETRY_DELAY_MS = 30000;
@@ -29,7 +28,7 @@
   const TOKEN_CHECK_INTERVAL_MS = 60 * 1000;
 
   // ── UI helpers ────────────────────────────────────────────────────────────
-  const STATES = ['loading', 'preopen', 'randomizing', 'releasing', 'admitted', 'mode2', 'notice', 'error'];
+  const STATES = ['loading', 'preopen', 'randomizing', 'releasing', 'admitted', 'notice', 'error'];
 
   function showState(name) {
     STATES.forEach(function (s) {
@@ -200,17 +199,6 @@
     };
   }
 
-  // Returns join params for the Mode 2 site-wide queue
-  function getMode2JoinParams() {
-    var today = new Date().toISOString().slice(0, 10);
-    return {
-      collectionId: 'MODE2',
-      activityType: 'global',
-      activityId:   1,
-      startDate:    today,
-    };
-  }
-
   function getFacilityDisplay(params) {
     var p = new URLSearchParams(window.location.search);
     var facilityName = p.get('facilityName');
@@ -258,37 +246,19 @@
       + date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', timeZoneName: 'short' });
   }
 
-  // Ticks once now, then every second; onZero runs once when the target passes.
-  function startCountdown(targetMs, timerId, onZero) {
+  // Ticks once now, then every second until the target passes.
+  function startCountdown(targetMs, timerId) {
     function tick() {
       var diff = targetMs - Date.now();
       if (diff <= 0) {
         clearInterval(countdownInterval);
         setText(timerId, '00:00:00');
-        if (onZero) onZero();
         return;
       }
       setText(timerId, formatRemaining(diff));
     }
     tick();
     countdownInterval = setInterval(tick, 1000);
-  }
-
-  // Mode 2 card: countdown block, or the position block once positions exist.
-  function showMode2Countdown(show) {
-    document.getElementById('mode2-countdown-block').classList.toggle('d-none', !show);
-    document.getElementById('mode2-position-block').classList.toggle('d-none', show);
-  }
-
-  function startMode2Countdown(firstReleaseAt) {
-    var target = new Date(firstReleaseAt);
-    if (isNaN(target) || target.getTime() <= Date.now()) return;
-    setText('mode2-opening-time-display', formatOpensAt(target));
-    showMode2Countdown(true);
-    startCountdown(target.getTime(), 'mode2-countdown-timer', function () {
-      document.getElementById('mode2-countdown-live').classList.add('d-none');
-      document.getElementById('mode2-opening-now').classList.remove('d-none');
-    });
   }
 
   // ── API calls ─────────────────────────────────────────────────────────────
@@ -458,24 +428,16 @@
     console.debug('[WaitingRoom] WS message:', msg);
     switch (msg.type) {
       case 'position':
-        if (isMode2) {
-          clearInterval(countdownInterval);
-          showMode2Countdown(false);
-          updateMode2PositionDisplay(msg.position, msg.total);
-        } else {
-          if (msg.queueStatus === 'releasing' || msg.queueStatus === 'randomizing') {
-            showState(msg.queueStatus === 'randomizing' ? 'randomizing' : 'releasing');
-          }
-          updatePositionDisplay(msg.position, msg.total);
+        if (msg.queueStatus === 'releasing' || msg.queueStatus === 'randomizing') {
+          showState(msg.queueStatus === 'randomizing' ? 'randomizing' : 'releasing');
         }
+        updatePositionDisplay(msg.position, msg.total);
         break;
 
       case 'queueStatus':
-        if (!isMode2) {
-          if (msg.status === 'randomizing') showState('randomizing');
-          else if (msg.status === 'releasing') showState('releasing');
-          else if (msg.status === 'pre-open') showState('preopen');
-        }
+        if (msg.status === 'randomizing') showState('randomizing');
+        else if (msg.status === 'releasing') showState('releasing');
+        else if (msg.status === 'pre-open') showState('preopen');
         break;
 
       case 'admitted':
@@ -489,7 +451,7 @@
         // Admin force-closed the queue: stop reconnecting and go on to booking.
         isQueueClosed = true;
         if (ws) { ws.close(); ws = null; }
-        if (!isMode2) sessionStorage.setItem('wr_bypass_guard', '1');
+        sessionStorage.setItem('wr_bypass_guard', '1');
         window.location.href = getReturnUrl();
         break;
 
@@ -512,35 +474,21 @@
     }
   }
 
-  function updateMode2PositionDisplay(position, total) {
-    var posEl = document.getElementById('mode2-position-number');
-    var totalEl = document.getElementById('mode2-position-total');
-    var bar = document.getElementById('mode2-progress-bar');
-
-    if (posEl) posEl.textContent = '#' + position;
-    if (totalEl) totalEl.textContent = 'of ' + total + ' people';
-    if (bar && total > 0) {
-      var pct = Math.max(0, Math.min(100, ((total - position) / total) * 100));
-      bar.style.width = pct + '%';
-      bar.setAttribute('aria-valuenow', Math.round(pct));
-    }
-  }
-
   // ── Admission flow ────────────────────────────────────────────────────────
   async function handleAdmission() {
     showState('admitted');
     try {
       var result = await claimAdmission(await ensureFreshToken(), queueId);
-      // Non-sensitive admission context for the SPA; a 'MODE2' facilityKey counts as site access.
+      // Non-sensitive admission context for the SPA; key matches ADMISSION_STORAGE_KEY in waiting-room.service.ts.
       if (result && result.facilityKey) {
-        sessionStorage.setItem('wr_admission', JSON.stringify({
+        sessionStorage.setItem('wr_admission_backcountry', JSON.stringify({
           facilityKey:  result.facilityKey,
           dateKey:      result.dateKey,
           tokenExpiry:  result.tokenExpiry,
           admittedAt:   result.admittedAt,
         }));
       }
-      // Redirect to the Angular SPA booking flow (or home for Mode 2)
+      // Redirect to the Angular SPA booking flow
       window.location.href = getReturnUrl();
     } catch (e) {
       if (e.sessionExpired) showSessionExpired();
@@ -567,6 +515,13 @@
   async function init() {
     showState('loading');
 
+    // Nothing to queue for without booking params; backcountry has no site-wide queue.
+    joinParams = getJoinParams();
+    if (!joinParams.collectionId || !joinParams.startDate) {
+      window.location.href = getReturnUrl();
+      return;
+    }
+
     try {
       // Step 1 — Fetch config (no auth required)
       var loadMsg = document.getElementById('loading-message');
@@ -582,22 +537,12 @@
         return;
       }
 
-      // Step 3 — Parse queue params from URL
-      joinParams = getJoinParams();
-      if (!joinParams.collectionId || !joinParams.startDate) {
-        // Mode 2: no booking params — join the global site-access queue
-        isMode2 = true;
-        joinParams = getMode2JoinParams();
-      }
-
-      if (!isMode2) {
-        // Populate facility name in UI states that show it
-        var facilityDisplay = getFacilityDisplay(joinParams);
-        ['facility-name', 'facility-name-releasing'].forEach(function (id) {
-          var el = document.getElementById(id);
-          if (el) el.textContent = facilityDisplay;
-        });
-      }
+      // Step 3 — Populate facility name in UI states that show it
+      var facilityDisplay = getFacilityDisplay(joinParams);
+      ['facility-name', 'facility-name-releasing'].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el) el.textContent = facilityDisplay;
+      });
 
       // Step 4 — Join the queue
       if (loadMsg) loadMsg.textContent = 'Joining the waiting room…';
@@ -606,7 +551,7 @@
 
       // Queue already closed — no waiting room needed
       if (joinResult.queueClosed) {
-        if (!isMode2) sessionStorage.setItem('wr_bypass_guard', '1');
+        sessionStorage.setItem('wr_bypass_guard', '1');
         // Clear waitingRoomActive from cart items so the guard doesn't fire again
         try {
           var cartItems = JSON.parse(localStorage.getItem('bcparks-cart') || '[]');
@@ -630,11 +575,7 @@
       // Step 5 — Show initial UI state based on queue status
       var status = joinResult.queueStatus;
 
-      if (isMode2) {
-        showState('mode2');
-        if (joinResult.firstReleaseAt) startMode2Countdown(joinResult.firstReleaseAt);
-
-      } else if (status === 'pre-open') {
+      if (status === 'pre-open') {
         var openingTime = null;
         if (joinResult.openingTime) {
           openingTime = new Date(joinResult.openingTime);

@@ -2,6 +2,7 @@ import { Injectable, signal, computed, effect, inject } from '@angular/core';
 import { AuthService } from './auth.service';
 import { BookingService, HoldLimits } from './booking.service';
 import { BookingUtils } from '../utils/booking-utils';
+import { ADMISSION_STORAGE_KEY } from './waiting-room.service';
 import { DateTime } from 'luxon';
 
 export interface AccessPointRef {
@@ -229,7 +230,7 @@ export class CartService {
 
   private getStoredAdmission(): { facilityKey: string; dateKey: string; tokenExpiry: number } | null {
     try {
-      const stored = sessionStorage.getItem('wr_admission');
+      const stored = sessionStorage.getItem(ADMISSION_STORAGE_KEY);
       return stored ? JSON.parse(stored) : null;
     } catch {
       return null;
