@@ -16,7 +16,7 @@ import { CartService, CartItem, holdReleaseNotes } from '../services/cart.servic
 import { ToastService, ToastTypes } from '../services/toast.service';
 import { AuthService } from '../services/auth.service';
 import { ServerTimeService } from '../services/server-time.service';
-import { WaitingRoomService } from '../services/waiting-room.service';
+import { MODE2_FACILITY_KEY, WaitingRoomService } from '../services/waiting-room.service';
 import { ApiService } from '../services/api.service';
 import { BreadcrumbComponent } from '../shared/breadcrumb/breadcrumb.component';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -567,6 +567,13 @@ export class FacilityDetailsComponent implements OnInit, AfterViewInit, OnDestro
 
   async submit(): Promise<void> {
     if (this.holdRetryAt) return;
+
+    // Gate the booking action when backcountry's Mode 2 is on and the user lacks admission
+    if (this.waitingRoomService.mode2Active() &&
+        !this.waitingRoomService.hasValidAdmission(MODE2_FACILITY_KEY, '')) {
+      window.location.href = this.waitingRoomService.buildMode2WaitingRoomUrl(this.buildReturnUrlWithSelections());
+      return;
+    }
 
     const date = this.selectedDateStr || this.form.get('selectedDate').value;
 

@@ -1,6 +1,7 @@
 export class Constants {
   public static readonly dataIds = {
     ALL: 'all',
+    WAITING_ROOM_REDIRECT: 'waitingRoomRedirect',
     SEARCH_RESULTS: 'searchResults',
     PERMIT_DETAILS_RESULT: 'permitDetailsResult',
     FACILITY_DETAILS_RESULT: 'facilityDetailsResult',
