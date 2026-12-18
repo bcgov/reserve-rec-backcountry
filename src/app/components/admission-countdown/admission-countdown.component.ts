@@ -47,7 +47,7 @@ export class AdmissionCountdownComponent implements OnInit, OnDestroy {
     const admission = this.waitingRoomService.getAdmission();
     if (!admission) return;
     // Don't show if already expired at init time — just clean up
-    if (admission.tokenExpiry <= Math.floor(Date.now() / 1000)) {
+    if (this.waitingRoomService.isExpired(admission)) {
       this.waitingRoomService.clearAdmission();
       return;
     }
@@ -69,7 +69,7 @@ export class AdmissionCountdownComponent implements OnInit, OnDestroy {
       this.visible.set(false);
       return;
     }
-    const remaining = admission.tokenExpiry - Math.floor(Date.now() / 1000);
+    const remaining = this.waitingRoomService.secondsLeft(admission);
     if (remaining <= 0) {
       this.waitingRoomService.clearAdmission();
       this.visible.set(false);
