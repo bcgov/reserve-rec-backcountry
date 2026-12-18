@@ -33,6 +33,6 @@ describe('PageTitleStrategy', () => {
 
   it('falls back to the day-use passes title when the route has none', async () => {
     await harness.navigateByUrl('/untitled');
-    expect(title.getTitle()).toBe('Day-use passes | BC Parks');
+    expect(title.getTitle()).toBe('Backcountry permits | BC Parks');
   });
 });

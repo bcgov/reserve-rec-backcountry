@@ -2,7 +2,7 @@ import { inject, Injectable } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { RouterStateSnapshot, TitleStrategy } from '@angular/router';
 
-export const DEFAULT_PAGE_TITLE = 'Day-use passes';
+export const DEFAULT_PAGE_TITLE = 'Backcountry permits';
 
 export function pageTitle(name: string): string {
   return `${name} | BC Parks`;
