@@ -4,6 +4,9 @@ import { signal } from '@angular/core';
 import { CartItem, CartService, holdReleaseNotes } from './cart.service';
 import { AuthService } from './auth.service';
 import { BookingService } from './booking.service';
+import { ApiService } from './api.service';
+import { ServerTimeService } from './server-time.service';
+import { ADMISSION_STORAGE_KEY } from './waiting-room.service';
 
 // Bookings are held on the API from the moment an item enters the cart, so
 // replacing an item must cancel its booking — otherwise the API blocks
@@ -46,6 +49,7 @@ describe('CartService booking release', () => {
         CartService,
         { provide: AuthService, useValue: { user: signal(null) } },
         { provide: BookingService, useValue: bookingServiceSpy },
+        { provide: ApiService, useValue: {} },
       ],
     });
     service = TestBed.inject(CartService);
@@ -104,6 +108,7 @@ describe('CartService cross-tab sync', () => {
         CartService,
         { provide: AuthService, useValue: { user: signal(null) } },
         { provide: BookingService, useValue: {} },
+        { provide: ApiService, useValue: {} },
       ],
     });
     service = TestBed.inject(CartService);
@@ -186,5 +191,55 @@ describe('holdReleaseNotes', () => {
   it('adds nothing for an item with no hold', () => {
     expect(holdReleaseNotes({ ...item({ freeRemovalsLeft: 0 }), bookingId: undefined })).toEqual([]);
     expect(holdReleaseNotes(undefined)).toEqual([]);
+  });
+});
+
+describe('CartService waiting-room flag on load', () => {
+  const deviceNow = Date.UTC(2026, 11, 17, 18, 0, 0);
+  const serverNow = deviceNow - 15 * 60 * 1000;
+
+  const loadCart = () => {
+    TestBed.configureTestingModule({
+      providers: [
+        CartService,
+        { provide: AuthService, useValue: { user: signal(null) } },
+        { provide: BookingService, useValue: {} },
+        { provide: ApiService, useValue: {} },
+      ],
+    });
+    TestBed.inject(ServerTimeService).record({ serverTime: serverNow });
+    const service = TestBed.inject(CartService);
+    TestBed.tick();
+    return service;
+  };
+
+  const storeAdmission = (tokenExpiryMs: number) => sessionStorage.setItem(ADMISSION_STORAGE_KEY, JSON.stringify({
+    facilityKey: 'c1#backcountryCamp#a1', dateKey: '2026-12-17', tokenExpiry: Math.floor(tokenExpiryMs / 1000), admittedAt: 0,
+  }));
+
+  beforeEach(() => {
+    jasmine.clock().install();
+    jasmine.clock().mockDate(new Date(deviceNow));
+    localStorage.setItem('bcparks-cart::anon', JSON.stringify([{
+      id: 'item-1', collectionId: 'c1', activityType: 'backcountryCamp', activityId: 'a1', startDate: '2026-12-17', waitingRoomActive: true,
+    }]));
+  });
+
+  afterEach(() => {
+    jasmine.clock().uninstall();
+    localStorage.clear();
+    sessionStorage.clear();
+  });
+
+  it('keeps the flag for an admission live on server time when the device clock runs fast', () => {
+    storeAdmission(serverNow + 10 * 60 * 1000);
+
+    expect(loadCart().items()[0].waitingRoomActive).toBeTrue();
+  });
+
+  it('clears the flag for an admission expired on server time', () => {
+    storeAdmission(serverNow - 60 * 1000);
+
+    expect(loadCart().items()[0].waitingRoomActive).toBeFalse();
   });
 });

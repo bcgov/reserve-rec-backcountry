@@ -2,12 +2,18 @@ import { Injectable, signal } from '@angular/core';
 import { DateTime } from 'luxon';
 import { lastValueFrom } from 'rxjs';
 import { ApiService } from './api.service';
+import { ServerTimeService } from './server-time.service';
 
 // Backcountry's own key, so a day-use admission in the same tab never counts here.
 export const ADMISSION_STORAGE_KEY = 'wr_admission_backcountry';
 
 // Backcountry's own Mode 2 queue; day use's is MODE2#global#1, so neither admission counts for the other.
 export const MODE2_FACILITY_KEY = 'MODE2#backcountry#1';
+
+// Claim times (device ms) written by waitingroom.js after each successful claim.
+export const CLAIMS_STORAGE_KEY = 'wr_claims_backcountry';
+const LOOP_CLAIMS = 3;
+const LOOP_WINDOW_MS = 60 * 1000;
 
 export interface AdmissionContext {
   facilityKey: string;
@@ -21,7 +27,7 @@ export class WaitingRoomService {
   /** True when backcountry's Mode 2 (site-wide) queue is on. */
   public mode2Active = signal<boolean>(false);
 
-  constructor(private apiService: ApiService) {}
+  constructor(private apiService: ApiService, private serverTime: ServerTimeService) {}
 
   /** Called once at app startup to hydrate the mode2Active signal. */
   async loadMode2Status(): Promise<void> {
@@ -48,15 +54,32 @@ export class WaitingRoomService {
   hasValidAdmission(facilityKey: string, dateKey: string): boolean {
     const admission = this.getAdmission();
     if (!admission) return false;
-    const now = Math.floor(Date.now() / 1000);
-    if (admission.facilityKey === MODE2_FACILITY_KEY) {
-      return admission.tokenExpiry > now;
+    const matches = admission.facilityKey === MODE2_FACILITY_KEY ||
+      (admission.facilityKey === facilityKey && admission.dateKey === dateKey);
+    if (!matches) return false;
+    // Repeated claims mean this check is looping; the booking API still verifies the admission cookie.
+    return !this.isExpired(admission) || this.recentClaimCount() >= LOOP_CLAIMS;
+  }
+
+  /** Seconds until expiry. tokenExpiry is in server seconds, so count on server time, not the device clock. */
+  secondsLeft(admission: Pick<AdmissionContext, 'tokenExpiry'>): number {
+    return admission.tokenExpiry - Math.floor(this.serverTime.now().toMillis() / 1000);
+  }
+
+  isExpired(admission: Pick<AdmissionContext, 'tokenExpiry'>): boolean {
+    return this.secondsLeft(admission) <= 0;
+  }
+
+  private recentClaimCount(): number {
+    try {
+      const claims: unknown = JSON.parse(sessionStorage.getItem(CLAIMS_STORAGE_KEY) || '[]');
+      const now = Date.now();
+      return Array.isArray(claims)
+        ? claims.filter(t => typeof t === 'number' && now - t < LOOP_WINDOW_MS).length
+        : 0;
+    } catch {
+      return 0;
     }
-    return (
-      admission.facilityKey === facilityKey &&
-      admission.dateKey === dateKey &&
-      admission.tokenExpiry > now
-    );
   }
 
   clearAdmission(): void {
