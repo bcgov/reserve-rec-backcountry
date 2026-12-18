@@ -43,9 +43,22 @@
               },
               "src/assets",
               "src/env.js",
-              "src/waitingroom.html",
-              "src/waitingroom.css",
-              "src/waitingroom.js"
+              "src/waitingroom-config.js",
+              {
+                "glob": "*",
+                "input": "node_modules/@digitalspace/reserve-rec-shared/waiting-room/assets",
+                "output": "/"
+              },
+              {
+                "glob": "bootstrap-theme.min.css",
+                "input": "node_modules/@digitalspace/bcparks-bootstrap-theme/dist/css",
+                "output": "assets/bcparks-theme/css"
+              },
+              {
+                "glob": "**/*",
+                "input": "node_modules/@digitalspace/bcparks-bootstrap-theme/dist/fonts",
+                "output": "assets/bcparks-theme/fonts"
+              }
             ],
             "styles": [
               "node_modules/@aws-amplify/ui-angular/theme.css",
