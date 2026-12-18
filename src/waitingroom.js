@@ -353,6 +353,7 @@
     if (!resp.ok) {
       var err = new Error((json && (json.msg || json.error)) || 'Failed to join queue');
       err.errorCode = errorCodeOf(json);
+      err.status = resp.status;
       throw err;
     }
     return json.data;
@@ -381,6 +382,28 @@
       if (!result || !result.retry) return result;
       setText('loading-message', 'Busy, retrying…');
       await new Promise(function (resolve) { setTimeout(resolve, joinRetryDelayMs(attempt)); });
+    }
+  }
+
+  // A page loaded before Mode 2 opened sends facility params; with no facility queue, try Mode 2 once.
+  // isMode2 stays false during the retry so its 404 throws, and flips only once the retry answers.
+  async function joinWithMode2Fallback(params) {
+    try {
+      return await joinWithRetry(params);
+    } catch (e) {
+      if (isMode2 || e.status !== 404) throw e;
+      var mode2Params = getMode2JoinParams();
+      var result;
+      try {
+        result = await joinWithRetry(mode2Params);
+      } catch (retryError) {
+        throw retryError.sessionExpired ? retryError : e;
+      }
+      if (result) {
+        isMode2 = true;
+        joinParams = mode2Params;
+      }
+      return result;
     }
   }
 
@@ -529,7 +552,7 @@
   }
 
   // ── Admission flow ────────────────────────────────────────────────────────
-  // Ends the wait when a join result says the queue no longer holds the visitor.
+  // Ends the wait when a join result says the visitor is admitted or the queue is closed.
   function finishIfDone(result) {
     if (result.queueClosed) proceedToBooking();
     else if (result.status === 'admitted') admit();
@@ -640,7 +663,7 @@
 
       // Step 4 — Join the queue
       if (loadMsg) loadMsg.textContent = 'Joining the waiting room…';
-      var joinResult = await joinWithRetry(joinParams);
+      var joinResult = await joinWithMode2Fallback(joinParams);
       if (!joinResult) return;   // redirected to login
 
       // Closed queue, or admitted before a reload: no queue UI or WebSocket needed.
