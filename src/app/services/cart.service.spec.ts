@@ -5,8 +5,8 @@ import { CartItem, CartService, holdReleaseNotes } from './cart.service';
 import { AuthService } from './auth.service';
 import { BookingService } from './booking.service';
 import { ApiService } from './api.service';
-import { ServerTimeService } from './server-time.service';
-import { ADMISSION_STORAGE_KEY } from './waiting-room.service';
+import { ServerTimeService, waitingRoomStorageKeys } from '@digitalspace/reserve-rec-shared/waiting-room';
+import { provideBackcountryWaitingRoom } from './waiting-room-host';
 
 // Bookings are held on the API from the moment an item enters the cart, so
 // replacing an item must cancel its booking — otherwise the API blocks
@@ -46,6 +46,7 @@ describe('CartService booking release', () => {
 
     TestBed.configureTestingModule({
       providers: [
+        provideBackcountryWaitingRoom(),
         CartService,
         { provide: AuthService, useValue: { user: signal(null) } },
         { provide: BookingService, useValue: bookingServiceSpy },
@@ -105,6 +106,7 @@ describe('CartService cross-tab sync', () => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify([{ id: 'item-1', bookingId: 'booking-1' }]));
     TestBed.configureTestingModule({
       providers: [
+        provideBackcountryWaitingRoom(),
         CartService,
         { provide: AuthService, useValue: { user: signal(null) } },
         { provide: BookingService, useValue: {} },
@@ -201,6 +203,7 @@ describe('CartService waiting-room flag on load', () => {
   const loadCart = () => {
     TestBed.configureTestingModule({
       providers: [
+        provideBackcountryWaitingRoom(),
         CartService,
         { provide: AuthService, useValue: { user: signal(null) } },
         { provide: BookingService, useValue: {} },
@@ -213,7 +216,7 @@ describe('CartService waiting-room flag on load', () => {
     return service;
   };
 
-  const storeAdmission = (tokenExpiryMs: number) => sessionStorage.setItem(ADMISSION_STORAGE_KEY, JSON.stringify({
+  const storeAdmission = (tokenExpiryMs: number) => sessionStorage.setItem(waitingRoomStorageKeys('backcountry').admission, JSON.stringify({
     facilityKey: 'c1#backcountryCamp#a1', dateKey: '2026-12-17', tokenExpiry: Math.floor(tokenExpiryMs / 1000), admittedAt: 0,
   }));
 

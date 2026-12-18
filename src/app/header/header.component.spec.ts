@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HeaderComponent } from './header.component';
 import { LoggerService } from '../services/logger.service';
 import { ConfigService } from '../services/config.service';
+import { provideBackcountryWaitingRoom } from '../services/waiting-room-host';
 import { SearchService } from '../services/search.service';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
@@ -22,6 +23,7 @@ describe('HeaderComponent', () => {
         HeaderComponent
       ],
       providers: [
+        provideBackcountryWaitingRoom(),
         LoggerService,
         ConfigService,
         SearchService,

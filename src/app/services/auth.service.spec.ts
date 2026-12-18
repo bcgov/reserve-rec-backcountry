@@ -12,14 +12,15 @@ import { LoadingService } from './loading.service';
 import { Constants } from '../constants';
 import { FeatureFlagService } from './feature-flag.service';
 import { ToastService, ToastTypes } from './toast.service';
-import { ServerTimeService } from './server-time.service';
+import { ServerTimeService, waitingRoomStorageKeys } from '@digitalspace/reserve-rec-shared/waiting-room';
+import { provideBackcountryWaitingRoom } from './waiting-room-host';
 
 describe('AuthService', () => {
   let service: AuthService;
   let loggerService: LoggerService;
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [HttpClient, HttpHandler, ConfigService, provideToastr()]
+      providers: [HttpClient, HttpHandler, ConfigService, provideToastr(), provideBackcountryWaitingRoom()]
     });
     service = TestBed.inject(AuthService);
     loggerService = TestBed.inject(LoggerService);
@@ -209,6 +210,17 @@ describe('AuthService', () => {
     const oauth = (configure.calls.mostRecent().args[0] as any).Auth.Cognito.loginWith.oauth;
     expect(oauth.redirectSignIn).toEqual([`${location.origin}/backcountry`]);
     expect(oauth.redirectSignOut).toEqual([`${location.origin}/backcountry`]);
+  });
+
+  it('drops the waiting room admission on sign-out so the next account queues for its own', async () => {
+    const { admission } = waitingRoomStorageKeys('backcountry');
+    sessionStorage.setItem(admission, JSON.stringify({ facilityKey: 'MODE2#backcountry#1', dateKey: '', tokenExpiry: 9999999999 }));
+    spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+
+    // Amplify isn't configured in tests, so signOut itself may reject.
+    await service.logout().catch(() => undefined);
+
+    expect(sessionStorage.getItem(admission)).toBeNull();
   });
 
   it('should log out when the session has no tokens left', async () => {

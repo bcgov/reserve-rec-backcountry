@@ -15,8 +15,7 @@ import { Constants } from '../constants';
 import { CartService, CartItem, holdReleaseNotes } from '../services/cart.service';
 import { ToastService, ToastTypes } from '../services/toast.service';
 import { AuthService } from '../services/auth.service';
-import { ServerTimeService } from '../services/server-time.service';
-import { MODE2_FACILITY_KEY, WaitingRoomService } from '../services/waiting-room.service';
+import { ServerTimeService, WAITING_ROOM_CONFIG, WaitingRoomService, mode2FacilityKey } from '@digitalspace/reserve-rec-shared/waiting-room';
 import { ApiService } from '../services/api.service';
 import { BreadcrumbComponent } from '../shared/breadcrumb/breadcrumb.component';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -95,6 +94,7 @@ export class FacilityDetailsComponent implements OnInit, AfterViewInit, OnDestro
   private cartService = inject(CartService);
   private toastService = inject(ToastService);
   private waitingRoomService = inject(WaitingRoomService);
+  private mode2Key = mode2FacilityKey(inject(WAITING_ROOM_CONFIG).offering);
   private apiService = inject(ApiService);
   private inventoryPoolService = inject(InventoryPoolService);
   private loadingService = inject(LoadingService);
@@ -570,7 +570,7 @@ export class FacilityDetailsComponent implements OnInit, AfterViewInit, OnDestro
 
     // Gate the booking action when backcountry's Mode 2 is on and the user lacks admission
     if (this.waitingRoomService.mode2Active() &&
-        !this.waitingRoomService.hasValidAdmission(MODE2_FACILITY_KEY, '')) {
+        !this.waitingRoomService.hasValidAdmission(this.mode2Key, '')) {
       window.location.href = this.waitingRoomService.buildMode2WaitingRoomUrl(this.buildReturnUrlWithSelections());
       return;
     }
