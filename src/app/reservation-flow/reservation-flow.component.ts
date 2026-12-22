@@ -77,7 +77,7 @@ export class ReservationFlowComponent implements OnInit, OnDestroy {
     'cart': 'cart',
     'details': 'details',
     'agreements': 'agreements',
-    'occupant details': 'camping party',
+    'occupant details': 'visitor details',
     'equipment': 'equipment',
   };
 

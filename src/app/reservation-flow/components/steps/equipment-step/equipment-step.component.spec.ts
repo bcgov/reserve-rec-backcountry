@@ -17,14 +17,14 @@ describe('EquipmentStepComponent', () => {
   const setVehicle = (component: EquipmentStepComponent, licensePlate: string, registeredProvince: string) =>
     component.form!.get('equipmentInfo')!.setValue({ licensePlate, registeredProvince });
 
-  it('blocks a parking pass until plate and province are both filled', () => {
+  it('keeps vehicle info optional for parking passes', () => {
     const { component, stepper } = setup('vehicleParking');
 
-    expect(component.isStepValid()).toBeFalse();
-    expect(stepper.markStepValid).toHaveBeenCalledWith('equipment', false);
+    expect(component.isStepValid()).toBeTrue();
+    expect(stepper.markStepValid).toHaveBeenCalledWith('equipment', true);
 
     setVehicle(component, 'ABC123', '');
-    expect(component.isStepValid()).toBeFalse();
+    expect(component.isStepValid()).toBeTrue();
 
     setVehicle(component, 'ABC123', 'British Columbia');
     expect(component.isStepValid()).toBeTrue();
@@ -45,5 +45,17 @@ describe('EquipmentStepComponent', () => {
 
     expect(component.isStepValid()).toBeTrue();
     expect(stepper.markStepValid).toHaveBeenCalledWith('equipment', true);
+  });
+
+  it('blocks camping gear descriptions over 240 characters', () => {
+    const { component, stepper } = setup('dayUse');
+    const gear = component.form!.get('equipmentDetails')!;
+
+    gear.setValue('a'.repeat(240));
+    expect(component.isStepValid()).toBeTrue();
+
+    gear.setValue('a'.repeat(241));
+    expect(component.isStepValid()).toBeFalse();
+    expect(stepper.markStepValid).toHaveBeenCalledWith('equipment', false);
   });
 });
