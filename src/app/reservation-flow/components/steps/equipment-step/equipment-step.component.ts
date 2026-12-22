@@ -5,6 +5,7 @@ import { NgdsFormsModule } from '@digitalspace/ngds-forms';
 import { StepperService } from '../../../services/stepper.service';
 import { CartItem } from '../../../../services/cart.service';
 import { CA_PROVINCES, US_STATES } from '../../../../data/geographical.data';
+import { allProvinces, getProvinceNameFromCode } from '../../../../utils/address-utils';
 
 @Component({
   selector: 'app-equipment-step',
@@ -42,9 +43,14 @@ export class EquipmentStepComponent implements OnInit {
     if (!this.form) return;
 
     if (!this.form.get('equipmentInfo')) {
+      // The saved province may be a name, an ISO code (CA-BC) or a short code (BC)
+      const savedProvince = this.user?.['custom:vehicleRegLocale'] || '';
+      const shortCodeMatch = ['CA', 'US']
+        .map(country => `${country}-${savedProvince}`.toUpperCase())
+        .find(code => allProvinces.some(province => province.code === code));
       this.form.addControl('equipmentInfo', new FormGroup({
         licensePlate: new FormControl(this.user?.['custom:licensePlate'] || ''),
-        registeredProvince: new FormControl(this.user?.['custom:vehicleRegLocale'] || '')
+        registeredProvince: new FormControl(getProvinceNameFromCode(shortCodeMatch || savedProvince))
       }));
     }
 
