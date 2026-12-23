@@ -2,15 +2,15 @@ import { Component, Input, Output, EventEmitter, OnInit } from '@angular/core';
 
 import { FormGroup, ReactiveFormsModule, FormControl, Validators } from '@angular/forms';
 import { NgdsFormsModule } from '@digitalspace/ngds-forms';
-import { TypeaheadModule } from 'ngx-bootstrap/typeahead';
 import { StepperService } from '../../../services/stepper.service';
 import { CartItem } from '../../../../services/cart.service';
 import { CA_PROVINCES, US_STATES } from '../../../../data/geographical.data';
+import { allProvinces, getProvinceNameFromCode } from '../../../../utils/address-utils';
 
 @Component({
   selector: 'app-equipment-step',
   standalone: true,
-  imports: [ReactiveFormsModule, NgdsFormsModule, TypeaheadModule],
+  imports: [ReactiveFormsModule, NgdsFormsModule],
   templateUrl: './equipment-step.component.html',
   styleUrl: './equipment-step.component.scss'
 })
@@ -42,22 +42,21 @@ export class EquipmentStepComponent implements OnInit {
   private initializeEquipmentFormControls(): void {
     if (!this.form) return;
 
-    const validators = this.isParkingPass ? [Validators.required] : [];
-
     if (!this.form.get('equipmentInfo')) {
+      // The saved province may be a name, an ISO code (CA-BC) or a short code (BC)
+      const savedProvince = this.user?.['custom:vehicleRegLocale'] || '';
+      const shortCodeMatch = ['CA', 'US']
+        .map(country => `${country}-${savedProvince}`.toUpperCase())
+        .find(code => allProvinces.some(province => province.code === code));
       this.form.addControl('equipmentInfo', new FormGroup({
-        licensePlate: new FormControl(this.user?.['custom:licensePlate'] || '', validators),
-        registeredProvince: new FormControl(this.user?.['custom:vehicleRegLocale'] || '', validators)
+        licensePlate: new FormControl(this.user?.['custom:licensePlate'] || ''),
+        registeredProvince: new FormControl(getProvinceNameFromCode(shortCodeMatch || savedProvince))
       }));
     }
 
     if (!this.form.get('equipmentDetails')) {
-      this.form.addControl('equipmentDetails', new FormControl(''));
+      this.form.addControl('equipmentDetails', new FormControl('', [Validators.maxLength(240)]));
     }
-  }
-
-  get isParkingPass(): boolean {
-    return this.cartItem?.activitySubType === 'vehicleParking';
   }
 
   get totalOccupants(): number {
@@ -76,10 +75,7 @@ export class EquipmentStepComponent implements OnInit {
   
   isStepValid(): boolean {
     if (!this.form) return false;
-    if (this.isParkingPass) {
-      return !!this.form.get('equipmentInfo')?.valid;
-    }
-    return true;
+    return !!this.form.get('equipmentDetails')?.valid;
   }
   
   validateStep(): void {

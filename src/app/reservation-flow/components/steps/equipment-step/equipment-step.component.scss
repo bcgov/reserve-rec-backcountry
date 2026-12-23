@@ -37,3 +37,11 @@ ngds-input-header > label {
   font-weight: 0;
   color: red;
 }
+
+.vehicle-info-fields {
+  @media (min-width: 540px) {
+    > .col-md-6 {
+      width: 50%;
+    }
+  }
+}

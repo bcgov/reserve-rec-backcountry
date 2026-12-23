@@ -155,4 +155,10 @@ describe('ReservationFlowComponent', () => {
 
     expect(component.getBackButtonLabel()).toBe('Back to agreements');
   });
+
+  it('labels the back button on Equipment as a return to visitor details', () => {
+    const { component } = createFlow('equipment', false);
+
+    expect(component.getBackButtonLabel()).toBe('Back to visitor details');
+  });
 });
