@@ -168,8 +168,13 @@ export class ReservationFlowComponent implements OnInit, OnDestroy {
         totalChild: new UntypedFormControl(cartItem.occupants.totalChild || 0, { nonNullable: true }),
       }),
 
-      // User info (step 3 will add more fields as needed)
-      userIsPrimaryOccupant: new UntypedFormControl(this.user && !this.user.sub.startsWith('guest') ? true : false, { nonNullable: true })
+      userIsPrimaryOccupant: new UntypedFormControl(true, { nonNullable: true })
+    });
+
+    // Party size can be edited in the occupant step; later steps read it from the cart item.
+    this.form.get('occupants')?.valueChanges.subscribe(occupants => {
+      Object.assign(cartItem.occupants, occupants);
+      this.updateBookingSummary();
     });
 
   }

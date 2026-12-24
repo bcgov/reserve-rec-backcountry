@@ -329,3 +329,4 @@ export const US_STATES: string[] = [
   'Virgin Islands',
 ];
 
+export const PROVINCES_STATES: string[] = [...CA_PROVINCES, ...US_STATES, 'Other'];

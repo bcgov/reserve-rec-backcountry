@@ -23,4 +23,11 @@ describe('BookingConfirmationComponent', () => {
   it('falls back to the booking quantity when there is no party', () => {
     expect(component.formatBooking(booking).occupants.totalAdult).toBe(1);
   });
+
+  it('names the person the booking is for, else the account holder', () => {
+    expect(component.formatBooking(booking).namedOccupant).toEqual({ firstName: 'Ada', lastName: 'Lovelace' });
+
+    const forSomeoneElse = component.formatBooking({ ...booking, alternateOccupant: { firstName: 'Sam', lastName: 'Hiker' } });
+    expect(forSomeoneElse.namedOccupant).toEqual({ firstName: 'Sam', lastName: 'Hiker' });
+  });
 });
