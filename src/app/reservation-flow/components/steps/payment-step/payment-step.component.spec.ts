@@ -38,7 +38,7 @@ describe('PaymentStepComponent', () => {
       sub: 'user-1',
       given_name: 'Test',
       family_name: 'User',
-      email: 'test@example.com',
+      email: 'test@example.invalid',
       'custom:streetAddress': '1 Test Street',
       'custom:city': 'Victoria',
       'custom:province': 'British Columbia',
@@ -107,7 +107,15 @@ describe('PaymentStepComponent', () => {
           registeredProvince: 'BC'
         },
         equipmentDetails: 'Tent',
-        smsOptIn: true
+        smsOptIn: true,
+        occupants: { totalAdult: 2, totalSenior: 0, totalYouth: 1, totalChild: 0 },
+        hasNonResidents: true,
+        nonResidents: { adult: 1, youth: 0, child: 0 },
+        userIsPrimaryOccupant: false,
+        alternateOccupant: {
+          firstName: 'Ada', lastName: 'Lovelace', email: 'ada@example.invalid', mobilePhone: '250 555 1234', homePhone: '',
+          streetAddress: '1 Main St', unitNumber: '', city: 'Victoria', postalCode: 'V8V 1A1', province: 'British Columbia', country: 'Canada'
+        }
       }
     } as any;
     component.cartItem = {
@@ -137,7 +145,18 @@ describe('PaymentStepComponent', () => {
         licensePlateRegistrationRegion: 'BC'
       }],
       equipmentInformation: 'Tent',
-      smsOptIn: true
+      smsOptIn: true,
+      partyInformation: { adult: 2, senior: 0, youth: 1, child: 0 },
+      nonResidents: { adult: 1, youth: 0, child: 0 },
+      alternateOccupant: {
+        firstName: 'Ada',
+        lastName: 'Lovelace',
+        contactInfo: {
+          email: 'ada@example.invalid', mobilePhone: '+12505551234', homePhone: '',
+          streetAddress: '1 Main St', unitNumber: '', city: 'Victoria', postalCode: 'V8V 1A1',
+          province: 'British Columbia', country: 'Canada'
+        }
+      }
     }));
   });
 
@@ -163,7 +182,7 @@ describe('PaymentStepComponent', () => {
       sub: 'user-1',
       given_name: 'Ada',
       family_name: 'Lovelace',
-      email: 'ada@example.com',
+      email: 'ada@example.invalid',
       'custom:streetAddress': '12 Main Street',
       'custom:unitNumber': 'Unit 4',
       'custom:city': 'Victoria',
@@ -181,7 +200,7 @@ describe('PaymentStepComponent', () => {
 
     expect(apiService.post).toHaveBeenCalledWith('transactions', jasmine.objectContaining({
       billingName: 'Ada Lovelace',
-      email: 'ada@example.com',
+      email: 'ada@example.invalid',
       address1: '12 Main Street',
       address2: 'Unit 4',
       city: 'Victoria',
@@ -197,7 +216,7 @@ describe('PaymentStepComponent', () => {
       sub: 'user-1',
       given_name: 'Ada',
       family_name: 'Lovelace',
-      email: 'ada@example.com',
+      email: 'ada@example.invalid',
     };
 
     component.onSubmit();
@@ -234,7 +253,7 @@ describe('PaymentStepComponent', () => {
     component.alternateBillingDetails = {
       firstName: 'Ada',
       lastName: 'Lovelace',
-      email: 'ada@example.com',
+      email: 'ada@example.invalid',
       address1: '12 Main Street',
       address2: 'Unit 4',
       city: 'Victoria',
@@ -252,7 +271,7 @@ describe('PaymentStepComponent', () => {
 
     expect(apiService.post).toHaveBeenCalledWith('transactions', jasmine.objectContaining({
       billingName: 'Ada Lovelace',
-      email: 'ada@example.com',
+      email: 'ada@example.invalid',
       address1: '12 Main Street',
       province: 'BC',
       country: 'CA',

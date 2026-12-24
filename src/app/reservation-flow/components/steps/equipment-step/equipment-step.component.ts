@@ -4,7 +4,7 @@ import { FormGroup, ReactiveFormsModule, FormControl, Validators } from '@angula
 import { NgdsFormsModule } from '@digitalspace/ngds-forms';
 import { StepperService } from '../../../services/stepper.service';
 import { CartItem } from '../../../../services/cart.service';
-import { CA_PROVINCES, US_STATES } from '../../../../data/geographical.data';
+import { PROVINCES_STATES } from '../../../../data/geographical.data';
 import { allProvinces, getProvinceNameFromCode } from '../../../../utils/address-utils';
 
 @Component({
@@ -23,7 +23,7 @@ export class EquipmentStepComponent implements OnInit {
   @Output() stepCompleted = new EventEmitter<boolean>();
   @Output() stepValidated = new EventEmitter<boolean>();
   
-  provincesStates: string[] = [...CA_PROVINCES, ...US_STATES, 'Other'];
+  provincesStates = PROVINCES_STATES;
   
   constructor(private stepperService: StepperService) {}
   

@@ -100,9 +100,10 @@ export class BookingConfirmationComponent implements OnInit {
       ],
       startDate: booking.startDate,
       endDate: booking.endDate,
+      // A booking for someone else names that person, as the confirmation email does.
       namedOccupant: {
-        firstName: booking.namedOccupant.firstName,
-        lastName: booking.namedOccupant.lastName,
+        firstName: (booking.alternateOccupant ?? booking.namedOccupant).firstName,
+        lastName: (booking.alternateOccupant ?? booking.namedOccupant).lastName,
       },
       occupants: this.getOccupants(booking),
       checkInAnchor: booking.reservationContext.checkInTime,

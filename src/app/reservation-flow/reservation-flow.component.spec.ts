@@ -161,4 +161,14 @@ describe('ReservationFlowComponent', () => {
 
     expect(component.getBackButtonLabel()).toBe('Back to visitor details');
   });
+
+  it('keeps the cart item and summary in step with an edited party', () => {
+    const { component, item } = createFlow('visitors-details', false);
+    (component as any).initializeFromCart(item);
+
+    component.form.get('occupants')!.patchValue({ totalAdult: 2, totalChild: 3 });
+
+    expect(item.occupants).toEqual({ totalAdult: 2, totalSenior: 0, totalYouth: 0, totalChild: 3 });
+    expect(component.bookingSummary.numberOfOccupants).toBe(5);
+  });
 });

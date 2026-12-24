@@ -8,14 +8,192 @@
           <h4 class="fs-6 mb-0 py-3 fw-semibold">Occupant details</h4>
         </div>
         <div class="card-body px-3 px-sm-4 py-4">
-          <!-- Explanation Text -->
-          <div class="mb-3">
-            <p class="fs-6 mb-4">Day-use passes can only be redeemed by the account holder that booked the reservation.
-            </p>
-            <p class="text-muted fw-bold fs-6 mb-3">We will use the following information from your account in this booking:</p>
-          </div>
 
-          <app-account-info class="mb-4 occupant-info" [info]="accountInfo"></app-account-info>
+          <!-- Party Details -->
+          <h5 class="fs-6 fw-semibold">Party details</h5>
+          <p class="text-muted fs-6 mb-3">Changing the party details may result in a change in price. You can have a maximum of 10 people in your party.</p>
+          <div class="row g-3">
+            @for (field of partyFields; track field.key) {
+              <div class="col-md-4">
+                <label class="form-label" [for]="'party-' + field.key">{{ field.label }}</label>
+                <select class="form-select" [id]="'party-' + field.key"
+                  [class.is-invalid]="!partySizeValid"
+                  [attr.aria-describedby]="partySizeValid ? null : 'partySizeError'"
+                  [formControl]="control('occupants.' + field.key)">
+                  @for (count of countOptions; track count) {
+                    <option [ngValue]="count">{{ count }}</option>
+                  }
+                </select>
+              </div>
+            }
+          </div>
+          @if (!partySizeValid) {
+            <div id="partySizeError" class="invalid-feedback d-block">
+              Your party must have between 1 and {{ maxPartySize }} people.
+            </div>
+          }
+
+          <hr class="my-4">
+
+          <!-- Resident Details -->
+          <h5 class="fs-6 fw-semibold">Resident details</h5>
+          <p class="text-muted fs-6 mb-2">We ask for residency information to calculate booking fees. Additional fees may apply to party members who are not residents of British Columbia.</p>
+          <p class="text-muted fs-6 mb-3">For more information on the non-resident fee, visit the <a href="https://bcparks.ca/reservations/camping-fees/" target="_blank" rel="noopener">camping fees</a> page.</p>
+          <fieldset>
+            <legend class="visually-hidden">Residency</legend>
+            <label class="radio-card border rounded p-3 mb-2 d-flex align-items-start gap-2" for="residencyAllResidents"
+              [class.bg-info-subtle]="!control('hasNonResidents').value"
+              [class.border-primary]="!control('hasNonResidents').value">
+              <input class="form-check-input mt-1 flex-shrink-0" type="radio" id="residencyAllResidents" name="hasNonResidents"
+                [formControl]="control('hasNonResidents')" [value]="false">
+              <span>
+                <span class="d-block fw-semibold">All party members are residents of British Columbia</span>
+                <span class="d-block text-muted">Park staff may request proof of residency upon arrival or during your stay. If residency cannot be confirmed, applicable fees may be adjusted and additional charges may apply.</span>
+              </span>
+            </label>
+            <label class="radio-card border rounded p-3 mb-2 d-flex align-items-start gap-2" for="residencyNonResidents"
+              [class.bg-info-subtle]="control('hasNonResidents').value"
+              [class.border-primary]="control('hasNonResidents').value">
+              <input class="form-check-input mt-1 flex-shrink-0" type="radio" id="residencyNonResidents" name="hasNonResidents"
+                [formControl]="control('hasNonResidents')" [value]="true">
+              <span class="fw-semibold">There are non-residents in my party</span>
+            </label>
+          </fieldset>
+          @if (control('hasNonResidents').value) {
+            <fieldset class="mt-3" [attr.aria-describedby]="showNonResidentTotalError ? 'nonResidentHint nonResidentTotalError' : 'nonResidentHint'">
+              <legend class="fs-6 fw-semibold mb-1">How many non-residents of British Columbia are in your party?</legend>
+              <p id="nonResidentHint" class="text-muted fs-6 mb-2">A flat fee of $20 per non-resident adult will be charged.</p>
+              <div class="row g-3">
+                @for (field of nonResidentFields; track field.key) {
+                  <div class="col-md-4">
+                    <label class="form-label" [for]="'nonResident-' + field.key">{{ field.label }}</label>
+                    <select class="form-select" [id]="'nonResident-' + field.key"
+                      [class.is-invalid]="control('nonResidents.' + field.key).invalid"
+                      [attr.aria-describedby]="control('nonResidents.' + field.key).invalid ? 'nonResident-' + field.key + '-error' : null"
+                      [formControl]="control('nonResidents.' + field.key)">
+                      @for (count of countOptions; track count) {
+                        <option [ngValue]="count">{{ count }}</option>
+                      }
+                    </select>
+                    @if (control('nonResidents.' + field.key).invalid) {
+                      <div class="invalid-feedback d-block" [id]="'nonResident-' + field.key + '-error'">
+                        Cannot be more than the number of {{ field.plural }} in your party.
+                      </div>
+                    }
+                  </div>
+                }
+              </div>
+              @if (showNonResidentTotalError) {
+                <div id="nonResidentTotalError" class="invalid-feedback d-block">Select at least one non-resident.</div>
+              }
+            </fieldset>
+          }
+
+          <hr class="my-4">
+
+          <!-- Named Occupant -->
+          <h5 class="fs-6 fw-semibold">Named occupant</h5>
+          <p class="text-muted fs-6 mb-2">The permit will only be issued to the occupant named in the booking. You may book for yourself or on behalf of someone else, as long as there are no other bookings that overlap this time period.</p>
+          <p class="text-muted fs-6 mb-3">The occupant will receive the confirmation of this booking. The named occupant cannot be changed after the booking is confirmed.</p>
+          <fieldset>
+            <legend class="visually-hidden">Named occupant</legend>
+            <label class="radio-card border rounded p-3 mb-2 d-flex align-items-start gap-2" for="bookingForMe"
+              [class.bg-info-subtle]="control('userIsPrimaryOccupant').value"
+              [class.border-primary]="control('userIsPrimaryOccupant').value">
+              <input class="form-check-input mt-1 flex-shrink-0" type="radio" id="bookingForMe" name="userIsPrimaryOccupant"
+                [formControl]="control('userIsPrimaryOccupant')" [value]="true">
+              <span>
+                <span class="d-block fw-semibold">This booking is for me</span>
+                <span class="d-block text-muted">I will be staying at the campsite. Use the contact information from my account to make this booking.</span>
+              </span>
+            </label>
+            <label class="radio-card border rounded p-3 mb-2 d-flex align-items-start gap-2" for="bookingForSomeoneElse"
+              [class.bg-info-subtle]="!control('userIsPrimaryOccupant').value"
+              [class.border-primary]="!control('userIsPrimaryOccupant').value">
+              <input class="form-check-input mt-1 flex-shrink-0" type="radio" id="bookingForSomeoneElse" name="userIsPrimaryOccupant"
+                [formControl]="control('userIsPrimaryOccupant')" [value]="false">
+              <span class="fw-semibold">This booking is for someone else</span>
+            </label>
+          </fieldset>
+
+          @if (control('userIsPrimaryOccupant').value) {
+            <p class="text-muted fw-bold fs-6 mt-3 mb-3">We will use the following information from your account in this booking:</p>
+            <app-account-info class="mb-3 occupant-info" [info]="accountInfo"></app-account-info>
+            <p class="small text-muted mb-0">
+              Is this information outdated? Visit the <a [routerLink]="['/account-details']">account settings</a> page to update your information.
+            </p>
+          } @else {
+            <h6 class="fs-6 fw-semibold mt-4 mb-2">Contact information</h6>
+            <div class="fw-light row g-3">
+              <div class="col-md-6">
+                <ngds-text-input label="First name" [control]="control('alternateOccupant.firstName')"
+                  [invalidConfig]="{ messages: { required: 'First name is required.', pattern: 'First name is required.', maxlength: 'First name must be 100 characters or fewer.' } }">
+                </ngds-text-input>
+              </div>
+              <div class="col-md-6">
+                <ngds-text-input label="Last name" [control]="control('alternateOccupant.lastName')"
+                  [invalidConfig]="{ messages: { required: 'Last name is required.', pattern: 'Last name is required.', maxlength: 'Last name must be 100 characters or fewer.' } }">
+                </ngds-text-input>
+              </div>
+              <div class="col-md-6">
+                <ngds-text-input label="Email" [control]="control('alternateOccupant.email')"
+                  [invalidConfig]="{ messages: { required: 'Email is required.', email: 'Enter a valid email address.' } }">
+                </ngds-text-input>
+              </div>
+              <div class="col-md-6">
+                <ngds-text-input label="Mobile phone" [control]="control('alternateOccupant.mobilePhone')"
+                  [invalidConfig]="{ messages: { required: 'Mobile phone is required.', pattern: phoneFormatMessage } }">
+                </ngds-text-input>
+              </div>
+              <div class="col-md-6">
+                <ngds-text-input label="Alternative phone (optional)" [control]="control('alternateOccupant.homePhone')"
+                  [invalidConfig]="{ messages: { pattern: phoneFormatMessage } }">
+                </ngds-text-input>
+              </div>
+            </div>
+
+            <h6 class="fs-6 fw-semibold mt-4 mb-2">Home address</h6>
+            <div class="fw-light row g-3">
+              <div class="col-12">
+                <ngds-text-input label="Street address" [control]="control('alternateOccupant.streetAddress')"
+                  [invalidConfig]="{ messages: { required: 'Street address is required.', pattern: 'Street address is required.' } }">
+                </ngds-text-input>
+              </div>
+              <div class="col-12">
+                <ngds-text-input label="Suite, apartment or unit (optional)" [control]="control('alternateOccupant.unitNumber')">
+                </ngds-text-input>
+              </div>
+              <div class="col-md-6">
+                <ngds-text-input label="City" [control]="control('alternateOccupant.city')"
+                  [invalidConfig]="{ messages: { required: 'City is required.', pattern: 'City is required.' } }">
+                </ngds-text-input>
+              </div>
+              <div class="col-md-6">
+                <ngds-text-input label="Postal or Zip code" [control]="control('alternateOccupant.postalCode')"
+                  [invalidConfig]="{ messages: { required: 'Postal or Zip code is required.', pattern: 'Postal or Zip code is required.' } }">
+                </ngds-text-input>
+              </div>
+              @for (field of addressSelects; track field.key) {
+                <div class="col-md-6">
+                  <label class="form-label" [for]="'alternate-' + field.key">{{ field.label }} <span class="text-danger">*</span></label>
+                  <select class="form-select" [id]="'alternate-' + field.key" aria-required="true"
+                    [class.is-invalid]="showError('alternateOccupant.' + field.key)"
+                    [attr.aria-describedby]="showError('alternateOccupant.' + field.key) ? 'alternate-' + field.key + '-error' : null"
+                    [formControl]="control('alternateOccupant.' + field.key)">
+                    <option value="">Select {{ field.label | lowercase }}</option>
+                    @for (option of field.options; track $index) {
+                      <option [value]="option" [disabled]="!option">{{ option }}</option>
+                    }
+                  </select>
+                  @if (showError('alternateOccupant.' + field.key)) {
+                    <div class="invalid-feedback d-block" [id]="'alternate-' + field.key + '-error'">{{ field.label }} is required.</div>
+                  }
+                </div>
+              }
+            </div>
+          }
+
+          <hr class="my-4">
 
           <!-- Text Message Reminders -->
           <div class="rounded bg-white">
