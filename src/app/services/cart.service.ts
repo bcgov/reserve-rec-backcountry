@@ -70,11 +70,11 @@ export interface CartItem {
 // Extra confirm-dialog lines for an action that cancels the item's hold.
 export function holdReleaseNotes(item: CartItem | undefined): string[] {
   if (!item?.bookingId) return [];
-  const notes = ['Someone else may book these passes after they leave your cart.'];
+  const notes = ['Someone else may book these permits after they leave your cart.'];
   if (item.holdLimits?.freeRemovalsLeft === 0) {
     const date = DateTime.fromISO(item.startDate);
     const day = date.isValid ? date.toFormat('LLLL d') : 'this date';
-    notes.unshift(`You will have to wait before you can book this pass for ${day} again.`);
+    notes.unshift(`You will have to wait before you can book this permit for ${day} again.`);
   }
   return notes;
 }

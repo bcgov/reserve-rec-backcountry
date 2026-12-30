@@ -187,7 +187,7 @@ describe('FacilityDetailsComponent', () => {
     const el: HTMLElement = nullFixture.nativeElement;
 
     expect(el.querySelector('[role="alert"]')?.textContent)
-      .toContain('could not load this day-use area');
+      .toContain('could not load this backcountry area');
     // The booking form must not be offered for a facility that never loaded.
     expect(el.querySelector('form')).toBeNull();
   });
@@ -410,7 +410,7 @@ describe('FacilityDetailsComponent', () => {
     });
     const el = (): HTMLElement => fixture.nativeElement;
     const notice = () => el().querySelector('#hold-retry-notice')?.textContent?.trim() ?? '';
-    const bookButton = () => Array.from(el().querySelectorAll('button')).find(b => b.textContent?.includes('Book day-use pass'));
+    const bookButton = () => Array.from(el().querySelectorAll('button')).find(b => b.textContent?.includes('Book backcountry permit'));
 
     beforeEach(() => {
       localStorage.clear();

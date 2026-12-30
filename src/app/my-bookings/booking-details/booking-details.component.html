@@ -185,13 +185,13 @@
             <div class="row g-3 mb-3">
               <div class="col-md-6">
                 <div class="mb-0 mb-md-2 pt-2 pt-md-0">
-                  <p class="small fw-semibold mb-1 text-body-emphasis">Pass type</p>
+                  <p class="small fw-semibold mb-1 text-body-emphasis">{{ isBackcountry() ? 'Permit type' : 'Pass type' }}</p>
                   <div class="card-field-icon-flex"><i class="fa-regular fa-map-marker-alt fa-sm ps-1 pe-2"></i> {{ getProductDisplayName() }}</div>
                 </div>
               </div>
               <div class="col-md-6">
                 <div class="mb-2 pt-2 pt-md-0">
-                  <p class="small fw-semibold mb-1 text-body-emphasis">Passes</p>
+                  <p class="small fw-semibold mb-1 text-body-emphasis">{{ isBackcountry() ? 'Permits' : 'Passes' }}</p>
                   <div><i class="fa-regular fa-tickets-simple fa-sm pe-2"></i> {{ getPassCount() }}</div>
                 </div>
               </div>
@@ -236,7 +236,7 @@
               <div>
                 <img
                   [src]="qrCodeDataUrl"
-                  alt="Day-use pass QR code"
+                  [alt]="isBackcountry() ? 'Backcountry permit QR code' : 'Day-use pass QR code'"
                   class="img-fluid p-2"
                   style="max-width: 280px;width:100%;"
                   />
@@ -252,7 +252,7 @@
               </div>
               <div class="mt-4 pt-2">
                 <p class="mb-0 text-start">
-                  Print or screenshot your day-use pass before you arrive at the park, as mobile internet connectivity can be unreliable. You will need it to show to BC Parks staff when requested.
+                  Print or screenshot your {{ isBackcountry() ? 'backcountry permit' : 'day-use pass' }} before you arrive at the park, as mobile internet connectivity can be unreliable. You will need it to show to BC Parks staff when requested.
                 </p>
               </div>
             </div>

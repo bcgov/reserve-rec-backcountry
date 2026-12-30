@@ -30,7 +30,7 @@ describe('FooterComponent', () => {
     const headings = [...fixture.nativeElement.querySelectorAll('h1, h2, h3, h4, h5, h6')] as HTMLElement[];
     expect(headings.map(h => `${h.tagName} ${h.textContent?.trim()}`)).toEqual([
       'H2 Land acknowledgement',
-      'H3 Day-use pass',
+      'H3 Backcountry permit',
       'H3 Stay connected'
     ]);
   });

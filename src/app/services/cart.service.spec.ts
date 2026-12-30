@@ -176,11 +176,11 @@ describe('CartService cross-tab sync', () => {
 describe('holdReleaseNotes', () => {
   const item = (holdLimits?: { freeRemovalsLeft: number }) =>
     ({ id: 'item-1', bookingId: 'booking-1', startDate: '2026-10-03', holdLimits } as CartItem);
-  const takenNote = 'Someone else may book these passes after they leave your cart.';
+  const takenNote = 'Someone else may book these permits after they leave your cart.';
 
   it('warns about the wait and the passes when no free removals are left', () => {
     expect(holdReleaseNotes(item({ freeRemovalsLeft: 0 }))).toEqual([
-      'You will have to wait before you can book this pass for October 3 again.',
+      'You will have to wait before you can book this permit for October 3 again.',
       takenNote,
     ]);
   });

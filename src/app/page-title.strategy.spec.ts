@@ -31,7 +31,7 @@ describe('PageTitleStrategy', () => {
     expect(title.getTitle()).toBe('Cart | BC Parks');
   });
 
-  it('falls back to the day-use passes title when the route has none', async () => {
+  it('falls back to the backcountry permits title when the route has none', async () => {
     await harness.navigateByUrl('/untitled');
     expect(title.getTitle()).toBe('Backcountry permits | BC Parks');
   });
