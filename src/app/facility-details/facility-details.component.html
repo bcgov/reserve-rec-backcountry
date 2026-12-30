@@ -3,7 +3,7 @@
 
   @if (facilityLoadFailed) {
     <div class="alert alert-danger my-5" role="alert">
-      <h1 class="h4 alert-heading">We could not load this day-use area</h1>
+      <h1 class="h4 alert-heading">We could not load this backcountry area</h1>
       <p class="mb-0">
         It may no longer be available. Please go back and choose another area,
         or try again in a few minutes.
@@ -22,7 +22,7 @@
         <div class="wrapper-facility-tldr">
           <!-- Tags -->
           <div class="mb-3">
-            <span class="badge text-black border border-1 rounded-2 border-primary fw-normal bg-tertiary p-2">Day-use pass
+            <span class="badge text-black border border-1 rounded-2 border-primary fw-normal bg-tertiary p-2">Backcountry permit
             required</span>
           </div>
 
@@ -70,8 +70,8 @@
           <h2 id="on-this-page-heading" class="fw-bold mb-0 pb-1">On this page</h2>
           <ul>
             <li class="mt-3">
-              <a href="#day-use-pass-notice" (click)="scrollToSection($event, 'day-use-pass-notice')"
-                [class.active]="activeSection === 'day-use-pass-notice'">Day-use pass notice</a>
+              <a href="#backcountry-permit-notice" (click)="scrollToSection($event, 'backcountry-permit-notice')"
+                [class.active]="activeSection === 'backcountry-permit-notice'">Backcountry permit notice</a>
             </li>
             @if (relatedActivities && relatedActivities.length > 0) {
               <li class="mt-3">
@@ -81,7 +81,7 @@
             }
             <li class="mt-3">
               <a href="#request-a-pass" (click)="scrollToSection($event, 'request-a-pass')"
-                [class.active]="activeSection === 'request-a-pass'">Request your pass</a>
+                [class.active]="activeSection === 'request-a-pass'">Request your permit</a>
             </li>
           </ul>
         </div>
@@ -89,9 +89,9 @@
 
       <div class="col-lg-7">
 
-    <!-- Day-use pass notice -->
-    <section id="day-use-pass-notice" class="scroll-anchor mb-5 pb-2">
-        <h2 class="text-primary">Day-use pass notice</h2>
+    <!-- Backcountry permit notice -->
+    <section id="backcountry-permit-notice" class="scroll-anchor mb-5 pb-2">
+        <h2 class="text-primary">Backcountry permit notice</h2>
         <hr class="section-underline mb-4">
         <p class="mb-4 py-2">{{ geozone?.description }}</p>
         <div class="wrapper-btn-facility mt-2 d-flex flex-column flex-sm-row gap-3">
@@ -192,10 +192,10 @@
       </section>
     }
 
-    <!-- Request your pass -->
+    <!-- Request your permit -->
     <section id="request-a-pass" class="scroll-anchor mt-2">
         <div class="bg-primary rounded-1 px-3 px-sm-4 pt-4 pb-4">
-          <h4 class="text-white mb-4">Request your pass</h4>
+          <h4 class="text-white mb-4">Request your permit</h4>
           @if (isLoggedIn) {
             <div class="row g-3 align-items-end mb-3">
               <div class="col-12">
@@ -203,8 +203,8 @@
                   [class]="'fw-light text-white rounded-1'"
                   [control]="this.form.get('selectedProduct')"
                   [selectionListItems]="availableProducts"
-                  [label]="'Pass type'"
-                  [placeholder]="loadingProducts ? 'Loading...' : 'Select a pass type'"
+                  [label]="'Permit type'"
+                  [placeholder]="loadingProducts ? 'Loading...' : 'Select a permit type'"
                   [disabled]="!this.form.get('selectedActivity').value || this.availableProducts.length === 0 || loadingProducts"
                 ></ngds-picklist-input>
                 <div aria-live="polite">
@@ -244,8 +244,8 @@
                   [class]="'fw-light text-white rounded-1'"
                   [control]="this.form.get('selectedVisitors')"
                   [selectionListItems]="availableVisitorsAllowed"
-                  [label]="'Number of passes'"
-                  [placeholder]="loadingPasses ? 'Loading...' : (passesAvailable ? 'Select number of passes' : 'Unavailable')"
+                  [label]="'Number of permits'"
+                  [placeholder]="loadingPasses ? 'Loading...' : (passesAvailable ? 'Select number of permits' : 'Unavailable')"
                   [disabled]="!this.form.get('selectedProduct').value ||
                     this.availableProducts.length === 0 ||
                     loadingPasses ||
@@ -302,8 +302,8 @@
                     <i class="fa-regular fa-circle-exclamation text-danger fs-5"></i>
                   </div>
                   <div>
-                    <strong class="text-dark">Day-use passes for this day have been fully reserved.</strong>
-                    <p class="text-dark">Please choose another day, or try again later. Passes may become available as other visitors cancel their booking.</p>
+                    <strong class="text-dark">Backcountry permits for this day have been fully reserved.</strong>
+                    <p class="text-dark">Please choose another day, or try again later. Permits may become available as other visitors cancel their booking.</p>
                   </div>
                 </div>
               } @else if (passStatus === 'not-open-yet') {
@@ -314,7 +314,7 @@
                   <div>
                     <strong class="text-dark">Bookings for this date are not open yet.</strong>
                     @if (reservationOpensAt) {
-                      <p class="text-dark mb-0">Passes become available at {{ reservationOpensAt.toFormat('h:mm a') }} Pacific time on {{ reservationOpensAt.toFormat('LLLL d') }}.</p>
+                      <p class="text-dark mb-0">Permits become available at {{ reservationOpensAt.toFormat('h:mm a') }} Pacific time on {{ reservationOpensAt.toFormat('LLLL d') }}.</p>
                     }
                   </div>
                 </div>
@@ -349,7 +349,7 @@
                   [attr.aria-describedby]="holdRetryAt ? 'hold-retry-notice' : null"
                   (click)="submit()"
                   >
-                  {{ passesAvailable ? "Book day-use pass" : "No passes available" }}
+                  {{ passesAvailable ? "Book backcountry permit" : "No permits available" }}
                 </button>
               } @else { <!-- Status is passes not required.... or unknown  -->
                 <div class="alert alert-info p-3 d-flex align-items-start" role="status">
@@ -357,7 +357,7 @@
                     <i class="fa-regular fa-circle-info text-primary fs-5"></i>
                   </div>
                   <div>
-                    <strong class="text-dark">Day use passes not required for this day.</strong>
+                    <strong class="text-dark">Backcountry permits not required for this day.</strong>
                   </div>
                 </div>
               }

@@ -95,7 +95,7 @@ export const routes: Routes = [
   },
   {
     path: 'facility/:collectionId/:facilityType/:facilityId',
-    title: 'Day-use area',
+    title: 'Backcountry area',
     loadComponent: () => import('./facility-details/facility-details.component')
       .then(mod => mod.FacilityDetailsComponent),
     resolve: { facility: FacilityResolver },
@@ -170,7 +170,7 @@ export const routes: Routes = [
   },
   {
     path: 'search',
-    title: 'Book a day-use pass',
+    title: 'Book a backcountry permit',
     loadComponent: () => import('./search-page/search-page.component')
       .then(mod => mod.SearchPageComponent)
   },

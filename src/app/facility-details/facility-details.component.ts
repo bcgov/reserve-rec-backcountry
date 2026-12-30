@@ -57,7 +57,7 @@ export class FacilityDetailsComponent implements OnInit, AfterViewInit, OnDestro
   // explicit error state instead of a page with nothing on it.
   public facilityLoadFailed = false;
   
-  public activeSection = 'day-use-pass-notice';
+  public activeSection = 'backcountry-permit-notice';
   private sectionEls: HTMLElement[] = [];
   private readonly scrollEvents = ['scroll', 'resize'];
 
@@ -604,7 +604,7 @@ export class FacilityDetailsComponent implements OnInit, AfterViewInit, OnDestro
     }
 
     if (!productId) {
-      this.toastService.addMessage('Please select a pass type', 'Error', ToastTypes.ERROR);
+      this.toastService.addMessage('Please select a permit type', 'Error', ToastTypes.ERROR);
       return;
     }
 
