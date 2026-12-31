@@ -10,6 +10,7 @@ import { OrderSummaryComponent } from '../../../../shared/components/order-summa
 import { RouterLink } from '@angular/router';
 import { AccountInfo, AccountInfoComponent } from '../../../../shared/components/account-info/account-info.component';
 import { toWorldlineBillingLocation } from '../../../../data/worldline-billing-location';
+import { COUNTRIES, PROVINCES_STATES } from '../../../../data/geographical.data';
 import { getBookingCompletionDetails } from '../../../../utils/reservation-form.utils';
 
 // Used for Worldline custom checkout form
@@ -55,6 +56,9 @@ export class PaymentStepComponent implements OnInit, AfterViewInit, AfterViewChe
   cardholderName = '';
   billingAddressOption: BillingAddressOption = 'account';
   alternateBillingDetails: BillingDetails = this.emptyBillingDetails();
+
+  readonly countries = COUNTRIES;
+  readonly provincesStates = PROVINCES_STATES;
 
   private checkoutInstance: any;
   private cardNumberField: any;
