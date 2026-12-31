@@ -10,6 +10,7 @@ import { OrderSummaryComponent } from '../../../../shared/components/order-summa
 import { RouterLink } from '@angular/router';
 import { AccountInfo, AccountInfoComponent } from '../../../../shared/components/account-info/account-info.component';
 import { toWorldlineBillingLocation } from '../../../../data/worldline-billing-location';
+import { COUNTRIES, PROVINCES_STATES } from '../../../../data/geographical.data';
 import { getBookingCompletionDetails } from '../../../../utils/reservation-form.utils';
 
 // Used for Worldline custom checkout form
@@ -52,9 +53,15 @@ export class PaymentStepComponent implements OnInit, AfterViewInit, AfterViewChe
 
   isProcessingPayment = false;
 
+  // The ticket caps payment at three tries (bcgov/reserve-rec-public#659).
+  static readonly MAX_ATTEMPTS = 3;
+
   cardholderName = '';
   billingAddressOption: BillingAddressOption = 'account';
   alternateBillingDetails: BillingDetails = this.emptyBillingDetails();
+
+  readonly countries = COUNTRIES;
+  readonly provincesStates = PROVINCES_STATES;
 
   private checkoutInstance: any;
   private cardNumberField: any;
@@ -73,6 +80,35 @@ export class PaymentStepComponent implements OnInit, AfterViewInit, AfterViewChe
   isProcessing = signal(false);
   paymentError = signal<string | null>(null);
   paymentSucceeded = signal(false);
+  paymentAttempts = signal(0);
+
+  // Set when the booking must not be paid again; holds the message to keep showing.
+  paymentBlocked = signal<string | null>(null);
+
+  // The processor's own decline text can name the cardholder's bank or the reason a
+  // card was refused, so it goes to the console for support and never to the page.
+  private static readonly DECLINED_MESSAGE =
+    'We could not process your payment. Check your card details and try again.';
+  private static readonly ATTEMPTS_SPENT_MESSAGE =
+    'We could not process your payment after three attempts. Contact your bank to check your ' +
+    'card, then try booking again.';
+  private static readonly UNRESOLVED_MESSAGE =
+    'We could not confirm your payment. Do not pay again. Contact support to check whether ' +
+    'your card was charged.';
+
+  // The API refuses a booking it will not take another payment for, and its own copy for an
+  // outcome where a charge may already stand is written for the visitor, so it is shown as
+  // sent (transactions/payment-attempts.js). Only Worldline's decline text stays off the page.
+  private static readonly EXHAUSTED_REFUSAL = 'payment_attempts_exhausted';
+  private static readonly UNRESOLVED_REFUSALS = ['payment_unconfirmed', 'duplicate_payment'];
+
+  attemptsRemaining(): number {
+    return Math.max(PaymentStepComponent.MAX_ATTEMPTS - this.paymentAttempts(), 0);
+  }
+
+  attemptsSpent(): boolean {
+    return this.attemptsRemaining() === 0;
+  }
 
   // Validate the form and card details to determine if the step is valid
   isFormValid(): boolean {
@@ -185,6 +221,7 @@ export class PaymentStepComponent implements OnInit, AfterViewInit, AfterViewChe
     ).subscribe(() => {
       this.validateStep();
     });
+    this.restorePaymentProgress();
     this.validateStep();
   }
 
@@ -198,8 +235,10 @@ export class PaymentStepComponent implements OnInit, AfterViewInit, AfterViewChe
   }
 
   isStepValid(): boolean {
-    // Enable stepper validation based on whether the form and card details are complete/valid
-    return this.isFormValid();
+    // Enable stepper validation based on whether the form and card details are complete/valid.
+    // Once the three tries are spent the Finish button has to go away, and the flow gates it
+    // on this step's validity (reservation-flow.component.ts:444).
+    return this.isFormValid() && !this.attemptsSpent() && !this.paymentBlocked();
   }
   
   validateStep(): void {
@@ -311,6 +350,17 @@ export class PaymentStepComponent implements OnInit, AfterViewInit, AfterViewChe
       return;
     }
 
+    const blocked = this.paymentBlocked();
+    if (blocked) {
+      this.paymentError.set(blocked);
+      return;
+    }
+
+    if (this.attemptsSpent()) {
+      this.paymentError.set(PaymentStepComponent.ATTEMPTS_SPENT_MESSAGE);
+      return;
+    }
+
     if (!this.isCardDetailsValid() || this.cardNumberError() || this.cardExpiryError() || this.cardCVVError()) {
       this.paymentError.set('Enter your name and complete all card fields before continuing.');
       return;
@@ -405,14 +455,19 @@ export class PaymentStepComponent implements OnInit, AfterViewInit, AfterViewChe
             } else {
               this.isProcessing.set(false);
               this.processingChange.emit(false);
-              this.paymentError.set(response?.response?.message || 'Payment was declined by processor.');
+              this.registerFailedAttempt();
             }
           },
           error: (error: any) => {
             this.isProcessing.set(false);
             this.processingChange.emit(false);
             console.error('POST to /transactions failed:', error);
-            this.paymentError.set(error?.error?.message || error?.error?.msg || 'Failed to submit transaction to backend.');
+            const terminal = this.terminalFailure(error);
+            if (terminal) {
+              this.blockPayment(terminal);
+              return;
+            }
+            this.registerFailedAttempt();
           }
         });
       });
@@ -445,6 +500,62 @@ export class PaymentStepComponent implements OnInit, AfterViewInit, AfterViewChe
     const last = this.accountBillingDetails?.lastName?.trim() || '';
     const fullName = `${first} ${last}`.trim();
     return fullName || 'Not provided';
+  }
+
+  // A try is spent only once the card reached the processor: a card the hosted fields
+  // reject never gets submitted, so it must not burn one of the three.
+  private registerFailedAttempt(): void {
+    this.paymentAttempts.set(this.stepperService.recordPaymentAttempt(this.bookingId));
+    this.paymentError.set(
+      this.attemptsSpent()
+        ? PaymentStepComponent.ATTEMPTS_SPENT_MESSAGE
+        : PaymentStepComponent.DECLINED_MESSAGE
+    );
+    this.validateStep();
+  }
+
+  // The attempt count and any block belong to the booking, not to this component: going back
+  // a step tears the component down, and both have to be there when the visitor returns.
+  private restorePaymentProgress(): void {
+    const progress = this.stepperService.getPaymentProgress(this.bookingId);
+    this.paymentAttempts.set(progress.attempts);
+    this.paymentBlocked.set(progress.blockedMessage);
+
+    if (progress.blockedMessage) {
+      this.paymentError.set(progress.blockedMessage);
+    } else if (this.attemptsSpent()) {
+      this.paymentError.set(PaymentStepComponent.ATTEMPTS_SPENT_MESSAGE);
+    }
+  }
+
+  // The message to keep showing when the booking must not be paid again, or null when the
+  // failure was an ordinary decline the visitor can retry.
+  private terminalFailure(error: any): string | null {
+    const body = error?.error;
+    const data = body?.data;
+    if (!data) {
+      return null;
+    }
+
+    if (data.refusal === PaymentStepComponent.EXHAUSTED_REFUSAL) {
+      return PaymentStepComponent.ATTEMPTS_SPENT_MESSAGE;
+    }
+
+    // chargeReversed is set only where the card was charged and the booking still failed.
+    if (PaymentStepComponent.UNRESOLVED_REFUSALS.includes(data.refusal) ||
+      typeof data.chargeReversed === 'boolean') {
+      const message = typeof body.msg === 'string' ? body.msg.trim() : '';
+      return message || PaymentStepComponent.UNRESOLVED_MESSAGE;
+    }
+
+    return null;
+  }
+
+  private blockPayment(message: string): void {
+    this.paymentBlocked.set(message);
+    this.stepperService.blockPayment(this.bookingId, message);
+    this.paymentError.set(message);
+    this.validateStep();
   }
 
   private emptyBillingDetails(): BillingDetails {
