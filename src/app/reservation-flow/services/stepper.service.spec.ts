@@ -61,4 +61,17 @@ describe('StepperService', () => {
     expect(service.getPaymentProgress('booking-1').attempts).toBe(2);
     expect(service.getPaymentProgress('booking-2').attempts).toBe(0);
   });
+
+  it('holds a payment block without losing the attempts already spent', () => {
+    const service = createService(true);
+    service.recordPaymentAttempt('booking-1');
+
+    service.blockPayment('booking-1', 'Do not pay again.');
+
+    expect(service.getPaymentProgress('booking-1')).toEqual({
+      attempts: 1,
+      blockedMessage: 'Do not pay again.'
+    });
+    expect(service.getPaymentProgress('booking-2').blockedMessage).toBeNull();
+  });
 });

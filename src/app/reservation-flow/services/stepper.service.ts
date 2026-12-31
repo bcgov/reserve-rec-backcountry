@@ -30,6 +30,7 @@ export interface CartItemProgress {
 
 export interface PaymentProgress {
   attempts: number;
+  blockedMessage: string | null;
 }
 
 @Injectable({
@@ -41,9 +42,9 @@ export class StepperService {
   private completedSteps: Map<string | number, Set<number>> = new Map<string | number, Set<number>>();
   private currentCartItemId: string | number | null = null;
   private isTransitioning = false;
-  // Payment attempts are held per booking rather than in the payment step: the flow's
-  // @switch destroys that component whenever the visitor goes back, and the count of
-  // tries already spent must not go with it.
+  // Payment state is held per booking rather than in the payment step: the flow's @switch
+  // destroys that component whenever the visitor goes back, and neither the attempt count
+  // nor a do-not-pay-again outcome may be lost with it.
   private paymentProgress: Map<string, PaymentProgress> = new Map<string, PaymentProgress>();
 
   private getStepsConfig(): StepConfig[] {
@@ -259,7 +260,7 @@ export class StepperService {
   }
 
   getPaymentProgress(bookingId: string | null): PaymentProgress {
-    return this.paymentProgress.get(bookingId ?? '') ?? { attempts: 0 };
+    return this.paymentProgress.get(bookingId ?? '') ?? { attempts: 0, blockedMessage: null };
   }
 
   recordPaymentAttempt(bookingId: string | null): number {
@@ -267,6 +268,11 @@ export class StepperService {
     const attempts = progress.attempts + 1;
     this.paymentProgress.set(bookingId ?? '', { ...progress, attempts });
     return attempts;
+  }
+
+  blockPayment(bookingId: string | null, message: string): void {
+    const progress = this.getPaymentProgress(bookingId);
+    this.paymentProgress.set(bookingId ?? '', { ...progress, blockedMessage: message });
   }
 
   private updateStepNavigation(): void {

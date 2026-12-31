@@ -275,6 +275,71 @@ describe('PaymentStepComponent', () => {
     expect(component.isStepValid()).toBeFalse();
   });
 
+  it('keeps the API warning not to pay again instead of inviting another try', () => {
+    const message = 'We could not confirm your payment. Do not pay again; contact support if your card was charged.';
+    apiService.post.and.returnValue(throwError(() => ({
+      status: 502,
+      error: { code: 502, data: { refusal: 'payment_unconfirmed', bookingId: 'booking-1' }, msg: message }
+    })) as any);
+    declines();
+
+    component.onSubmit();
+
+    expect(component.paymentError()).toBe(message);
+    expect(component.isStepValid()).toBeFalse();
+
+    // No attempt is spent: the point is that this booking takes no further payment at all.
+    component.onSubmit();
+
+    expect(apiService.post).toHaveBeenCalledTimes(1);
+
+    // And the warning survives a trip back through the earlier steps.
+    component = newPaymentStep();
+    component.ngOnInit();
+
+    expect(component.paymentError()).toBe(message);
+    expect(component.isStepValid()).toBeFalse();
+
+    component.onSubmit();
+
+    expect(apiService.post).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the API message when a charge could not be reversed', () => {
+    const message = 'Payment received but the booking could not be finalized, and the charge could not be reversed automatically. Contact support; do not pay again.';
+    apiService.post.and.returnValue(throwError(() => ({
+      status: 500,
+      error: { code: 500, data: { bookingId: 'booking-1', chargeReversed: false }, msg: message }
+    })) as any);
+    declines();
+
+    component.onSubmit();
+
+    expect(component.paymentError()).toBe(message);
+    expect(component.isStepValid()).toBeFalse();
+  });
+
+  it('still keeps the processor decline text off the page for an ordinary failure', () => {
+    apiService.post.and.returnValue(throwError(() => ({
+      status: 400,
+      error: {
+        code: 400,
+        data: { bookingId: 'booking-1' },
+        msg: 'Worldline Payment Transaction Failed: Declined, call Bank of Example'
+      }
+    })) as any);
+    declines();
+
+    component.onSubmit();
+
+    expect(component.paymentError()).toBe(
+      'We could not process your payment. Check your card details and try again.'
+    );
+    expect(component.paymentError()).not.toContain('Bank of Example');
+    expect(component.attemptsRemaining()).toBe(2);
+    expect(component.isStepValid()).toBeTrue();
+  });
+
   it('uses the Cognito profile for the account billing address', () => {
     component.user = {
       sub: 'user-1',
