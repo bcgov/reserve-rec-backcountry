@@ -53,6 +53,9 @@ export class PaymentStepComponent implements OnInit, AfterViewInit, AfterViewChe
 
   isProcessingPayment = false;
 
+  // The ticket caps payment at three tries (bcgov/reserve-rec-public#659).
+  static readonly MAX_ATTEMPTS = 3;
+
   cardholderName = '';
   billingAddressOption: BillingAddressOption = 'account';
   alternateBillingDetails: BillingDetails = this.emptyBillingDetails();
@@ -77,6 +80,23 @@ export class PaymentStepComponent implements OnInit, AfterViewInit, AfterViewChe
   isProcessing = signal(false);
   paymentError = signal<string | null>(null);
   paymentSucceeded = signal(false);
+  paymentAttempts = signal(0);
+
+  // The processor's own decline text can name the cardholder's bank or the reason a
+  // card was refused, so it goes to the console for support and never to the page.
+  private static readonly DECLINED_MESSAGE =
+    'We could not process your payment. Check your card details and try again.';
+  private static readonly ATTEMPTS_SPENT_MESSAGE =
+    'We could not process your payment after three attempts. Contact your bank to check your ' +
+    'card, then try booking again.';
+
+  attemptsRemaining(): number {
+    return Math.max(PaymentStepComponent.MAX_ATTEMPTS - this.paymentAttempts(), 0);
+  }
+
+  attemptsSpent(): boolean {
+    return this.attemptsRemaining() === 0;
+  }
 
   // Validate the form and card details to determine if the step is valid
   isFormValid(): boolean {
@@ -202,8 +222,10 @@ export class PaymentStepComponent implements OnInit, AfterViewInit, AfterViewChe
   }
 
   isStepValid(): boolean {
-    // Enable stepper validation based on whether the form and card details are complete/valid
-    return this.isFormValid();
+    // Enable stepper validation based on whether the form and card details are complete/valid.
+    // Once the three tries are spent the Finish button has to go away, and the flow gates it
+    // on this step's validity (reservation-flow.component.ts:444).
+    return this.isFormValid() && !this.attemptsSpent();
   }
   
   validateStep(): void {
@@ -315,6 +337,11 @@ export class PaymentStepComponent implements OnInit, AfterViewInit, AfterViewChe
       return;
     }
 
+    if (this.attemptsSpent()) {
+      this.paymentError.set(PaymentStepComponent.ATTEMPTS_SPENT_MESSAGE);
+      return;
+    }
+
     if (!this.isCardDetailsValid() || this.cardNumberError() || this.cardExpiryError() || this.cardCVVError()) {
       this.paymentError.set('Enter your name and complete all card fields before continuing.');
       return;
@@ -409,14 +436,14 @@ export class PaymentStepComponent implements OnInit, AfterViewInit, AfterViewChe
             } else {
               this.isProcessing.set(false);
               this.processingChange.emit(false);
-              this.paymentError.set(response?.response?.message || 'Payment was declined by processor.');
+              this.registerFailedAttempt();
             }
           },
           error: (error: any) => {
             this.isProcessing.set(false);
             this.processingChange.emit(false);
             console.error('POST to /transactions failed:', error);
-            this.paymentError.set(error?.error?.message || error?.error?.msg || 'Failed to submit transaction to backend.');
+            this.registerFailedAttempt();
           }
         });
       });
@@ -449,6 +476,18 @@ export class PaymentStepComponent implements OnInit, AfterViewInit, AfterViewChe
     const last = this.accountBillingDetails?.lastName?.trim() || '';
     const fullName = `${first} ${last}`.trim();
     return fullName || 'Not provided';
+  }
+
+  // A try is spent only once the card reached the processor: a card the hosted fields
+  // reject never gets submitted, so it must not burn one of the three.
+  private registerFailedAttempt(): void {
+    this.paymentAttempts.update(count => count + 1);
+    this.paymentError.set(
+      this.attemptsSpent()
+        ? PaymentStepComponent.ATTEMPTS_SPENT_MESSAGE
+        : PaymentStepComponent.DECLINED_MESSAGE
+    );
+    this.validateStep();
   }
 
   private emptyBillingDetails(): BillingDetails {

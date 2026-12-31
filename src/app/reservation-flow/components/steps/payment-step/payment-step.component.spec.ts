@@ -9,6 +9,7 @@ import { ApiService } from '../../../../services/api.service';
 describe('PaymentStepComponent', () => {
   let component: PaymentStepComponent;
   let apiService: jasmine.SpyObj<ApiService>;
+  let stepperService: jasmine.SpyObj<StepperService>;
   let checkoutInstance: { createToken: jasmine.Spy };
 
   const setValidCardDetails = (): void => {
@@ -20,13 +21,14 @@ describe('PaymentStepComponent', () => {
 
   beforeEach(() => {
     apiService = jasmine.createSpyObj<ApiService>('ApiService', ['post']);
+    stepperService = jasmine.createSpyObj<StepperService>('StepperService', ['markStepValid']);
     checkoutInstance = {
       createToken: jasmine.createSpy('createToken')
     };
 
     TestBed.configureTestingModule({});
     component = TestBed.runInInjectionContext(() => new PaymentStepComponent(
-      {} as StepperService,
+      stepperService,
       apiService,
       {} as ChangeDetectorRef
     ));
@@ -177,6 +179,60 @@ describe('PaymentStepComponent', () => {
     expect(component.paymentSucceeded()).toBeTrue();
   });
 
+  it('stops accepting payments after three declined attempts', () => {
+    apiService.post.and.returnValue(of({ success: false }) as any);
+    checkoutInstance.createToken.and.callFake((callback: (result: any) => void) => {
+      callback({ token: 'token-1' });
+    });
+
+    component.onSubmit();
+    expect(component.attemptsRemaining()).toBe(2);
+    component.onSubmit();
+    expect(component.attemptsRemaining()).toBe(1);
+    component.onSubmit();
+
+    expect(component.attemptsRemaining()).toBe(0);
+    expect(component.attemptsSpent()).toBeTrue();
+    expect(apiService.post).toHaveBeenCalledTimes(PaymentStepComponent.MAX_ATTEMPTS);
+
+    // A fourth press must not reach the processor, and the step goes invalid so the
+    // flow's Finish button is disabled.
+    component.onSubmit();
+
+    expect(apiService.post).toHaveBeenCalledTimes(PaymentStepComponent.MAX_ATTEMPTS);
+    expect(component.isStepValid()).toBeFalse();
+    expect(component.paymentError()).toContain('three attempts');
+  });
+
+  it('does not spend an attempt when the card never reaches the processor', () => {
+    checkoutInstance.createToken.and.callFake((callback: (result: any) => void) => {
+      callback({ error: { message: 'Card number is invalid' } });
+    });
+
+    component.onSubmit();
+
+    expect(apiService.post).not.toHaveBeenCalled();
+    expect(component.attemptsRemaining()).toBe(PaymentStepComponent.MAX_ATTEMPTS);
+  });
+
+  it('shows one generic message instead of the processor decline text', () => {
+    apiService.post.and.returnValue(of({
+      success: false,
+      response: { message: 'Declined: insufficient funds at Bank of Example' }
+    }) as any);
+    checkoutInstance.createToken.and.callFake((callback: (result: any) => void) => {
+      callback({ token: 'token-1' });
+    });
+
+    component.onSubmit();
+
+    expect(component.paymentError()).toBe(
+      'We could not process your payment. Check your card details and try again.'
+    );
+    expect(component.paymentError()).not.toContain('Bank of Example');
+    expect(component.paymentError()).not.toContain('insufficient funds');
+  });
+
   it('uses the Cognito profile for the account billing address', () => {
     component.user = {
       sub: 'user-1',
@@ -309,7 +365,10 @@ describe('PaymentStepComponent', () => {
 
     expect(processing).toEqual([true, false]);
     expect(component.isProcessing()).toBeFalse();
-    expect(component.paymentError()).toBe('Transaction rejected');
+    expect(component.paymentError()).toBe(
+      'We could not process your payment. Check your card details and try again.'
+    );
+    expect(component.paymentError()).not.toContain('Transaction rejected');
   });
 
   it('ignores repeated submits while tokenization is in progress', () => {
