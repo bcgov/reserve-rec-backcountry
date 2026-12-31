@@ -209,6 +209,7 @@ export class PaymentStepComponent implements OnInit, AfterViewInit, AfterViewChe
     ).subscribe(() => {
       this.validateStep();
     });
+    this.restorePaymentProgress();
     this.validateStep();
   }
 
@@ -481,13 +482,24 @@ export class PaymentStepComponent implements OnInit, AfterViewInit, AfterViewChe
   // A try is spent only once the card reached the processor: a card the hosted fields
   // reject never gets submitted, so it must not burn one of the three.
   private registerFailedAttempt(): void {
-    this.paymentAttempts.update(count => count + 1);
+    this.paymentAttempts.set(this.stepperService.recordPaymentAttempt(this.bookingId));
     this.paymentError.set(
       this.attemptsSpent()
         ? PaymentStepComponent.ATTEMPTS_SPENT_MESSAGE
         : PaymentStepComponent.DECLINED_MESSAGE
     );
     this.validateStep();
+  }
+
+  // The attempt count belongs to the booking, not to this component: going back a step
+  // tears the component down, and the tries already spent have to be there on the way in.
+  private restorePaymentProgress(): void {
+    const progress = this.stepperService.getPaymentProgress(this.bookingId);
+    this.paymentAttempts.set(progress.attempts);
+
+    if (this.attemptsSpent()) {
+      this.paymentError.set(PaymentStepComponent.ATTEMPTS_SPENT_MESSAGE);
+    }
   }
 
   private emptyBillingDetails(): BillingDetails {

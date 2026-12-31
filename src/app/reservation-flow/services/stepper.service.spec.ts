@@ -51,4 +51,14 @@ describe('StepperService', () => {
     service.markStepValid('payment', true);
     expect(service.canGoNext()).toBeFalse();
   });
+
+  it('counts payment attempts against the booking they were made for', () => {
+    const service = createService(true);
+
+    expect(service.recordPaymentAttempt('booking-1')).toBe(1);
+    expect(service.recordPaymentAttempt('booking-1')).toBe(2);
+
+    expect(service.getPaymentProgress('booking-1').attempts).toBe(2);
+    expect(service.getPaymentProgress('booking-2').attempts).toBe(0);
+  });
 });

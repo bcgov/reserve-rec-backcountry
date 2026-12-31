@@ -5,51 +5,68 @@ import { of, throwError } from 'rxjs';
 import { PaymentStepComponent } from './payment-step.component';
 import { StepperService } from '../../../services/stepper.service';
 import { ApiService } from '../../../../services/api.service';
+import { FeatureFlagService } from '../../../../services/feature-flag.service';
+
+const ACCOUNT = {
+  sub: 'user-1',
+  given_name: 'Test',
+  family_name: 'User',
+  email: 'test@example.invalid',
+  'custom:streetAddress': '1 Test Street',
+  'custom:city': 'Victoria',
+  'custom:province': 'British Columbia',
+  'custom:postalCode': 'V8W 1A1',
+  'custom:country': 'Canada',
+  'custom:mobilePhone': '+12505550123',
+};
 
 describe('PaymentStepComponent', () => {
   let component: PaymentStepComponent;
   let apiService: jasmine.SpyObj<ApiService>;
-  let stepperService: jasmine.SpyObj<StepperService>;
+  let stepperService: StepperService;
   let checkoutInstance: { createToken: jasmine.Spy };
 
-  const setValidCardDetails = (): void => {
-    component.cardholderName = 'Test Cardholder';
-    component.cardNumberComplete.set(true);
-    component.cardExpiryComplete.set(true);
-    component.cardCVVComplete.set(true);
-  };
-
-  beforeEach(() => {
-    apiService = jasmine.createSpyObj<ApiService>('ApiService', ['post']);
-    stepperService = jasmine.createSpyObj<StepperService>('StepperService', ['markStepValid']);
-    checkoutInstance = {
-      createToken: jasmine.createSpy('createToken')
-    };
-
-    TestBed.configureTestingModule({});
-    component = TestBed.runInInjectionContext(() => new PaymentStepComponent(
+  // A fresh payment step against the same stepper service, as the flow builds when the
+  // visitor leaves this step and comes back.
+  const newPaymentStep = (): PaymentStepComponent => {
+    const step = TestBed.runInInjectionContext(() => new PaymentStepComponent(
       stepperService,
       apiService,
       {} as ChangeDetectorRef
     ));
 
-    component.cartItem = { feeInformation: { total: 25.5 } } as any;
-    component.bookingId = 'booking-1';
-    component.sessionId = 'session-1';
-    component.user = {
-      sub: 'user-1',
-      given_name: 'Test',
-      family_name: 'User',
-      email: 'test@example.invalid',
-      'custom:streetAddress': '1 Test Street',
-      'custom:city': 'Victoria',
-      'custom:province': 'British Columbia',
-      'custom:postalCode': 'V8W 1A1',
-      'custom:country': 'Canada',
-      'custom:mobilePhone': '+12505550123',
+    step.cartItem = { feeInformation: { total: 25.5 } } as any;
+    step.bookingId = 'booking-1';
+    step.sessionId = 'session-1';
+    step.user = { ...ACCOUNT };
+    (step as any).checkoutInstance = checkoutInstance;
+    step.cardholderName = 'Test Cardholder';
+    step.cardNumberComplete.set(true);
+    step.cardExpiryComplete.set(true);
+    step.cardCVVComplete.set(true);
+    return step;
+  };
+
+  const declines = (): void => {
+    checkoutInstance.createToken.and.callFake((callback: (result: any) => void) => {
+      callback({ token: 'token-1' });
+    });
+  };
+
+  beforeEach(() => {
+    apiService = jasmine.createSpyObj<ApiService>('ApiService', ['post']);
+    checkoutInstance = {
+      createToken: jasmine.createSpy('createToken')
     };
-    (component as any).checkoutInstance = checkoutInstance;
-    setValidCardDetails();
+
+    TestBed.configureTestingModule({
+      providers: [{
+        provide: FeatureFlagService,
+        useValue: { isEnabled: () => true }
+      }]
+    });
+    stepperService = TestBed.inject(StepperService);
+    component = newPaymentStep();
   });
 
   it('does not tokenize or submit when card details are invalid', () => {
@@ -231,6 +248,31 @@ describe('PaymentStepComponent', () => {
     );
     expect(component.paymentError()).not.toContain('Bank of Example');
     expect(component.paymentError()).not.toContain('insufficient funds');
+  });
+
+  it('keeps the spent attempts when the visitor goes back a step and returns', () => {
+    apiService.post.and.returnValue(of({ success: false }) as any);
+    declines();
+
+    component.onSubmit();
+    component.onSubmit();
+    expect(component.attemptsRemaining()).toBe(1);
+
+    // Going back to equipment destroys this step; coming forward builds a new one.
+    component = newPaymentStep();
+    component.ngOnInit();
+
+    expect(component.attemptsRemaining()).toBe(1);
+
+    component.onSubmit();
+
+    expect(component.attemptsSpent()).toBeTrue();
+    expect(apiService.post).toHaveBeenCalledTimes(PaymentStepComponent.MAX_ATTEMPTS);
+
+    component.onSubmit();
+
+    expect(apiService.post).toHaveBeenCalledTimes(PaymentStepComponent.MAX_ATTEMPTS);
+    expect(component.isStepValid()).toBeFalse();
   });
 
   it('uses the Cognito profile for the account billing address', () => {
